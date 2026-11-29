@@ -1,23 +1,11 @@
-# CS 189: Selective cancer dependency prediction
+# Cancer Gene Dependency Prediction
 
-Compare Elastic Net, standard DeepDEP, and selectivity-aware DeepDEP on held-out DepMap cell lines. This repository currently contains the reproducible dataset-alignment notebook; model training and selectivity evaluation will follow an agreed experimental protocol.
+CS 189 bioinformatics project investigating whether a selectivity-aware training objective improves predictions of cancer gene dependencies.
 
-## Data preparation
+Using DepMap gene expression and CRISPR gene-effect data, we will compare a standard DeepDEP model with a modified version that emphasizes genes whose effects vary across cancer cell lines. An Elastic Net model will serve as a baseline. Models will be evaluated on held-out cell lines, with selective dependency recovery assessed separately from overall prediction accuracy.
 
-Keep these original DepMap CSVs in `~/Downloads` (never commit raw data):
-- `OmicsExpressionTPMLogp1HumanProteinCodingGenes.csv`
-- `CRISPRGeneEffect.csv`
-- `Model.csv`
+## Project files
 
-Install dependencies in a virtual environment, then launch Jupyter from the repository root:
+- `notebooks/01_depmap_data_preparation.ipynb`: Inspect, match, and prepare DepMap datasets.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python3 -m pip install -r requirements.txt
-jupyter lab
-```
-
-Run `notebooks/01_depmap_data_preparation.ipynb`. It matches default expression records to CRISPR and metadata by `ModelID`, retains all measured dependency targets (including NaNs), and saves aligned Parquet files to `data/processed/`.
-
-The notebook does not train models, select genes based on gene-effect outcomes, or split data. Establish cell-line train/validation/test splits before fitting scalers or determining selective dependency genes using NormLRT. Document the exact DepMap release before final modeling.
+The raw DepMap datasets are not stored in this repository.
