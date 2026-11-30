@@ -11,3 +11,7 @@ This paper introduced using Elastic Net as a regularization term.
 [Building a translational cancer dependency map for The Cancer Genome Atlas](https://www.nature.com/articles/s43018-024-00789-y) (2024).
 
 This paper showed that using elastic net regularization can perform similarly or better than DeepDEP depending on the task.
+
+[Project DRIVE: A Compendium of Cancer Dependencies and Synthetic Lethal Relationships Uncovered by Large-Scale, Deep RNAi Screening](https://www.cell.com/cell/fulltext/S0092-8674(17)30812-7) (2017)
+
+This paper introduced NormLRT.
