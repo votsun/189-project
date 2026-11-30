@@ -9,9 +9,9 @@ used to choose genes, weights or thresholds: it uses every matched cell line,
 including the lines that will later become validation and test data. The
 training-only selectivity table is produced after the split is fixed.
 
-Requires R with the `sn` and `MASS` packages.
+Requires R with the `sn` and `MASS` packages (included in the pixi environment).
 
-    uv run python scripts/validate_normlrt.py --n-genes 200 --seed 189
+    pixi run validate-normlrt --n-genes 200 --seed 189
 """
 
 from __future__ import annotations
@@ -70,8 +70,16 @@ def main():
     print(f"normal log-lik max |diff|: {(both['loglik_normal'] - both['loglik_normal_r']).abs().max():.2e}")
     print(f"NormLRT |py - R|  median {absdiff.median():.3g}  95% {absdiff.quantile(.95):.3g}  max {absdiff.max():.3g}")
     print(f"NormLRT relative diff (denominator max(|R|, 1))  median {rel.median():.2e}  max {rel.max():.2e}")
-    print(f"genes where Python likelihood is higher by > 0.01: {(both['diff'] > 0.02).sum()}")
-    print(f"genes where R likelihood is higher by > 0.01: {(both['diff'] < -0.02).sum()}")
+    # diff = 2 * (LL_py - LL_r) because both use the same normal log-likelihood,
+    # so a positive diff means Python found a higher skew-t likelihood.
+    r_worse = both["diff"] > 0.02
+    r_better = both["diff"] < -0.02
+    agree = ~(r_worse | r_better)
+    print(f"skew-t log-lik higher in Python by > 0.01 (R stuck at a worse optimum): {r_worse.sum()}")
+    print(f"skew-t log-lik higher in R by > 0.01 (Python worse; should be 0): {r_better.sum()}")
+    print(f"R NormLRT < 0 (impossible at the true maximum): {(both['normlrt_r'] < 0).sum()}")
+    print(f"genes where both reach the same optimum: {agree.sum()}, "
+          f"max |diff| among them {both.loc[agree, 'diff'].abs().max():.3g}")
     print(f"R fits that needed the fixed-nu fallback: {int(both['used_fallback'].sum())}")
     print(f"Spearman rho: {both['normlrt'].corr(both['normlrt_r'], method='spearman'):.6f}")
     print(f"NormLRT > {STRONGLY_SELECTIVE_THRESHOLD:g}: Python {py_sel.sum()}, R {r_sel.sum()}, disagree {(py_sel != r_sel).sum()}")

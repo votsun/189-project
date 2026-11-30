@@ -1,6 +1,6 @@
 # NormLRT: gene-level selectivity
 
-Status: implemented and validated against the DepMap portal's R code. The cutoff and how NormLRT becomes a training weight or evaluation gene set are **not yet decided** (see "Open decisions").
+Status: implemented, validated against the DepMap portal's R code, and computed on the training split (seed 189). The selective-gene definition is locked (`docs/splits.md`). The loss weighting is proposed in `docs/protocol.md`.
 
 ## What it measures
 
@@ -47,36 +47,80 @@ Each gene's `status` is one of: `ok`; `boundary` (|α| > 1000 or ν > 1000, the 
 
 ## Validation against R
 
-`scripts/validate_normlrt.py` draws a seeded random sample of genes and computes NormLRT with both this module and `scripts/normlrt_reference.R`, which follows the portal's `LRT_test`. It then compares the results. Run on 200 genes (seed 189) over all 1,292 matched lines, with R 4.6.1 and sn 2.1.3:
+`scripts/validate_normlrt.py` (`pixi run validate-normlrt`) draws a seeded random sample of genes and computes NormLRT with both this module and `scripts/normlrt_reference.R`, which follows the portal's `LRT_test`. It then compares the results. Both runs below used 200 genes (seed 189) over all 1,292 matched lines, with sn 2.1.3. Only the R build differed.
 
-| Check | Result |
-| --- | --- |
-| Genes compared | 200 / 200 |
-| Normal log-likelihood, max abs. difference | 5.0e-6 (float32 storage) |
-| NormLRT abs. difference, median / max | 1.3e-6 / 0.045 |
-| Spearman correlation | 1.000000 |
-| Genes above 100: Python / R / disagreements | 93 / 93 / 0 |
-| R fits that needed the fixed-ν fallback | 0 |
+| Check | R 4.6.1 (Homebrew) | R 4.5.3 (conda-forge, pixi env) |
+| --- | --- | --- |
+| Genes compared | 200 / 200 | 200 / 200 |
+| Normal log-likelihood, max abs. difference | 5.0e-6 | 5.0e-6 |
+| Genes where both reach the same optimum | 199 | 69 |
+| Genes where R stops at a lower skew-t likelihood | 0 (1 at 0.02) | 131 |
+| Genes where Python stops at a lower likelihood | 0 | 0 |
+| R NormLRT < 0 (impossible at the true maximum) | 0 | 4 |
+| Spearman correlation | 1.000000 | 0.970 |
+| Genes above 100: Python / R | 93 / 93 | 93 / 83 |
 
-The largest difference is SNAP23 (188.29 vs 188.34), where ν heads toward the skew-normal limit and is flagged `boundary`. Runtime is about 0.3 s per gene per core, so the full gene set takes roughly 8 minutes on 12 cores.
+The Python values were identical in both runs. Under R 4.6.1 the two implementations agree to about 1e-6, apart from SNAP23 (188.29 vs 188.34), where ν heads toward the skew-normal limit. Under conda-forge's R 4.5.3, `sn`'s `nlminb` fit stops at a non-optimal point for most genes. It prints `score(dp)` diagnostics with a non-zero gradient, and Python finds a higher likelihood every time. This is the version sensitivity DepMap staff describe: running the LRT code on newer R and library versions gives different results, so the portal computes it in a frozen Docker image (<https://forum.depmap.org/t/how-the-genes-annotated-as-strongly-selected-were-calculated/2430>). For this reason the Python port, not the R script, is the implementation the pipeline uses. The useful R check is one-sided: Python should never find a lower skew-t likelihood than R, and the two should agree wherever R converges.
+
+The pixi environment pins `r-base 4.5.*` because conda-forge does not yet build `r-mass` for R 4.6.
+
+Runtime is about 0.3 s per gene per core, so the full gene set takes roughly 8 minutes on 12 cores.
 
 **This validation run used all matched cell lines, including future validation and test lines. Its output is a numerical check only and must not be used to choose genes, weights or thresholds.** It is written to the Git-ignored `data/processed/normlrt_validation.csv`.
 
-To reproduce, install the R `sn` package and run:
+To reproduce (the pixi environment includes R, `sn` and `MASS`):
 
-    uv run python scripts/validate_normlrt.py --n-genes 200 --seed 189
+    pixi run validate-normlrt --n-genes 200 --seed 189
+
+## Training-only results (split seed 189)
+
+The training table has 893 lines and 18,434 genes. Every fit succeeded: 18,269 `ok` and 165 `boundary`. NormLRT quantiles are 10%: 22.9, 50%: 66.0, 90%: 169.8 and 99%: 416.0. The median is lower than the roughly 97 seen on all 1,292 lines, as expected for a statistic that grows with cohort size.
+
+Known biology, checked on training data only:
+
+| Gene | NormLRT (rank) | α | Dependent training lines | What the criteria do |
+| --- | --- | --- | --- | --- |
+| SOX10 | 1103 (2) | −0.84 | 16% | kept |
+| NRAS | 981 (5) | −1.02 | 8% | kept |
+| FOXA1 | 929 (7) | −0.94 | 5% | kept |
+| CTNNB1 | 902 (9) | −2.07 | 17% | kept |
+| BRAF | 825 (16) | −1.75 | 10% | kept |
+| ESR1 | 686 (36) | −0.62 | 1.5% | kept |
+| KRAS | 591 (63) | −3.24 | 60% | kept only if the common-essential cap is above 0.6 |
+| TP53 | 636 (44) | +2.19 | 0.4% | removed: tail toward growth advantage |
+| RPL3 | 230 (898) | +1.15 | 99% | removed: common essential |
+
+NormLRT alone would admit TP53 and RPL3. The skew-direction and dependent-line criteria remove them, which is why the selection combines them. Because of KRAS and CDK4 (62%), a common-essential cap of 50% is too strict.
+
+Number of genes passing each combination, all with α < 0:
+
+| min. dependent lines | max. fraction dependent | any NormLRT | ≥ 100 | ≥ 200 | ≥ 300 | ≥ 500 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 0.9 | 10,015 | 3,322 | 992 | 397 | 101 |
+| 5 | 0.9 | 6,050 | 2,073 | 784 | 365 | 100 |
+| 9 (1% of train) | 0.9 | 4,768 | 1,578 | 632 | 314 | 94 |
+| 18 (2% of train) | 0.9 | 3,495 | 1,080 | 433 | 222 | 76 |
+
+The JSON manifest also has the same grid with a 0.5 cap.
 
 ## Open decisions
 
-These need agreement before the selectivity table is used for training or evaluation.
+1. ~~Selective-gene thresholds.~~ **Decided:** NormLRT ≥ 100, α < 0, at least 9 dependent training lines and at most 90% dependent, which gives 1,578 genes. See `docs/splits.md`.
+2. **From statistic to training signal.** Proposed: a bounded, thresholded weight on S. See `docs/protocol.md` §5.
+3. **Missing values.** Training lines with NaN for a gene are dropped for that gene, so `n_obs` varies by gene. Decide whether genes with many missing training values are excluded.
 
-1. **The cutoff.** With 1,292 lines, the sampled genes have a median NormLRT of about 97, and 93 of 200 exceed 100. A likelihood-ratio statistic for a fixed misfit grows roughly in proportion to the number of lines, and the threshold of 100 dates from much smaller cohorts. Applied here, it would label close to half the genome "strongly selective," which is not a useful priority set. The portal may also apply extra criteria we have not confirmed. Options include a cutoff scaled to cohort size, a fixed top-K by NormLRT, or NormLRT combined with a requirement that some training lines show strong dependency (e.g. a gene-effect threshold). Whatever we choose must be fixed using training lines only.
-2. **Direction of skew.** Decide whether genes with α > 0 (tail toward growth advantage) count as selective dependencies. They probably should not.
-3. **From statistic to training signal.** Choose between a capped continuous weight, a thresholded gene set, or a rank. See `CRISPR_Project.md` §4D.
-4. **Missing values.** Training lines with NaN for a gene are dropped for that gene, so `n_obs` varies by gene. Decide whether genes with many missing training values are excluded.
+## Leakage rules and the training-only table
 
-## Leakage rules
+The table that feeds training and evaluation comes from `pixi run selectivity`, which calls `scripts/compute_selectivity.py` and `depsel.selectivity.selectivity_table`. That script:
 
-- Compute the table that feeds training or evaluation only with `normlrt_table(Y, train_ids)`, after the split is fixed. Use the training IDs alone, not training plus validation.
-- Persist that table next to the split IDs it came from.
-- Do not tune the cutoff by looking at validation or test performance unless the protocol explicitly makes it a validation-selected hyperparameter.
+- reads the committed split file (`splits/split_seed189.csv`) and keeps only models with `split == "train"`. Validation and test rows are dropped before any statistic is computed, and `selectivity_table` itself reads only training rows of the split it is given. A unit test sets every held-out value to an extreme and confirms the table is unchanged.
+- computes NormLRT and the number of training lines with dependency probability > 0.5 for each gene;
+- writes `selectivity/selectivity_train_seed<SEED>.parquet`, the selected genes (`selective_genes_seed<SEED>.csv`) and a JSON manifest. The manifest records the split file's SHA-256, input hashes, the git commit and package versions.
+
+The result is deterministic. NormLRT uses no random numbers, and a unit test checks that the number of worker processes does not change the output.
+
+Further rules:
+
+- Use training lines only for the table, not training plus validation.
+- Choose the selective-gene criteria (`depsel.selectivity.select_genes`) from the training-only table. Do not tune them on validation or test performance unless the protocol explicitly makes them validation-selected hyperparameters.
+- The validation run described above used all lines. It is a numerical check only.

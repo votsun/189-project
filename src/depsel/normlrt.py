@@ -87,8 +87,11 @@ def skew_t_logpdf(x, xi, omega, alpha, nu):
 
 def _negloglik(theta, x, fixed_nu=None):
     xi, log_omega, alpha = theta[:3]
-    nu = fixed_nu if fixed_nu is not None else np.exp(theta[3])
-    ll = np.sum(skew_t_logpdf(x, xi, np.exp(log_omega), alpha, nu))
+    # Extreme trial parameters can underflow the density (log 0) or overflow
+    # exp; those points get the finite penalty below, so silence the warnings.
+    with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
+        nu = fixed_nu if fixed_nu is not None else np.exp(theta[3])
+        ll = np.sum(skew_t_logpdf(x, xi, np.exp(log_omega), alpha, nu))
     # Return a large finite value instead of inf/nan so L-BFGS-B can recover.
     return -ll if np.isfinite(ll) else 1e300
 

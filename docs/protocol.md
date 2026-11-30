@@ -1,0 +1,121 @@
+# Experimental protocol (Part 2)
+
+This is the written protocol required by Part 2 of `CRISPR_Project.md`. It fixes the data, split, selectivity definition, model comparison, metrics and statistics **before** any model is tuned. Items marked **[locked]** are fixed. Items marked **[proposed]** are the recommended defaults and need both partners' agreement before Part 4. Change any item only by editing this file in a commit that says why, and never in response to test results.
+
+## 1. Data [locked]
+
+- **Release:** DepMap public Q3 2026.
+- **Source files:** `CRISPRGeneEffect.csv`, `CRISPRGeneDependency.csv`, `OmicsExpressionTPMLogp1HumanProteinCodingGenes.csv` and `Model.csv`. SHA-256 hashes are in `splits/split_seed189.json`.
+- **Matching:** 1,292 models matched by `ModelID`. For expression, the default entry per model is used (`notebooks/01_depmap_data_preparation.ipynb`).
+- **Cohort:** 1,277 cancer models. The 15 `Non-Cancerous` models are excluded, and the 108 organoids are kept.
+- **Inputs (X):** 19,218 protein-coding genes, log2(TPM+1) expression as supplied. Any scaling or feature selection is fit on training lines only.
+- **Targets (Y):** Chronos gene effect for **4,100 target genes**: training SD > 0.2 (DeepDEP's rule, on training lines) or selective, and with at least one CGP fingerprint (`docs/model_inputs.md`, `model_inputs/target_genes.csv`). Missing values are kept as missing. Every model predicts the same 4,100 genes.
+- **Inputs per model:** all 19,218 protein-coding genes for Elastic Net. For DeepDEP, its 6,016 expression genes in its order plus each target gene's 3,115-set CGP fingerprint. All are loaded through `depsel.data`.
+- **External references, all pinned and hash-checked** (`scripts/prepare_model_inputs.py`, recorded in `model_inputs/manifest.json`):
+  - **DeepDEP reference data:** Prep4DeepDEP commit `f713c84b733a90d7644db789925a2fb4f9f41a68`. Provides the 6,016 expression genes and fill values, the CGP fingerprints and the published 1,298 target genes.
+  - **Gene-symbol history:** the HGNC monthly archive `hgnc_complete_set_2026-10-06.txt` (SHA-256 `8bf6f686…d725d`). DeepDEP's lists use 2018 gene symbols, which are matched to DepMap columns through HGNC previous symbols.
+  - **Why an archive:** HGNC's live download is updated regularly, so using it would let a later rebuild silently change symbol matches and therefore the target genes, fingerprints and expression mapping. The dated archive is the newest one available (the live November 2026 table is not yet archived). Rebuilding with it reproduced exactly the targets and mappings first built from the live table.
+  - Change either reference only with a commit that states why, and rebuild `model_inputs/` in the same commit.
+
+## 2. Split [locked]
+
+The split is in `splits/split_seed189.csv`: 893 train, 192 validation, 192 test. It is grouped by patient, stratified by lineage and uses seed 189 (see `docs/splits.md`). Validation is used for every choice of model, loss and hyperparameters. The test split is evaluated **once**, after the configurations in §4 are frozen.
+
+## 3. Selectivity [locked]
+
+- **Statistic:** NormLRT, a Python port of the DepMap portal code, validated against R (`docs/normlrt.md`). It is computed on training lines only.
+- **Selective set:** 1,578 genes with NormLRT ≥ 100, α < 0, at least 9 dependent training lines and at most 90% of training lines dependent (`docs/splits.md`, `selectivity/selective_genes_seed189.csv`). **S** below means the **1,547 of them that are targets** (`depsel.data.load_selective_targets()`). The other 31 have no CGP fingerprint, so DeepDEP cannot represent them.
+- **Positive label for a held-out line:** a gene in S with **dependency probability > 0.5 in that line**. This label comes from the held-out line's own measured outcome and is used only for evaluation. NormLRT is never used as a per-line label.
+- **Training lines for scale:** every training line has 61 to 332 positives in S (median 174, about 11% of S). A held-out line with no positives is therefore not expected. If one occurs, it is excluded from the primary metric and the count is reported.
+
+## 4. Models
+
+All models predict the full target matrix from expression and use the same split and targets. Missing targets are masked in every loss and metric.
+
+| ID | Model | Status |
+| --- | --- | --- |
+| B0 | Per-gene training mean | [locked] required control |
+| B0-L | Per-gene, per-lineage training mean (falls back to B0 for lineages with fewer than 10 training lines) | [locked] control for lineage shortcuts |
+| B1 | Elastic Net, one model per target gene | [locked] required |
+| M0 | Standard DeepDEP, expression-only adaptation, unweighted masked MSE | [locked] required |
+| M1 | Selectivity-aware DeepDEP: M0 with only the loss changed (§5) | [locked] required |
+| A1 | M1 with the weight given to a random gene set of the same size | [proposed] negative control |
+| A2 | M1 with a capped continuous NormLRT weight | [proposed] secondary variant, validation only unless agreed |
+
+**[proposed] Elastic Net.** Fit on standardized training expression, restricted to the 5,000 genes with the highest training-set variance. α and the L1 ratio are chosen per gene on the validation split from a fixed grid. Record runtime.
+
+**[locked] DeepDEP fairness.** M0 and M1 share the architecture, inputs, optimizer, batch scheme, initialization seeds and number of tuning trials. The only difference is the loss weights. Each is trained with **5 seeds** [proposed]. The model is the paper's expression-only variant (Exp-DeepDEP): a TCGA-pretrained expression encoder (6,016 → 500 → 200 → 50) and a fingerprint encoder, merged by fully connected layers. Each (cell line, target gene) pair is one sample. Layer sizes and training settings not given in the paper must be taken from the Code Ocean code in Part 3 (`docs/model_inputs.md` §4). Report it as an *expression-only DeepDEP (Exp-DeepDEP) retrained on DepMap Q3 2026*, not a reproduction of the full published model.
+
+## 5. Selectivity-aware objective (M1)
+
+**[proposed]** Thresholded, bounded weights. This is the weighted loss in `CRISPR_Project.md` §4D, with a mask for missing targets:
+
+    L = Σ_i Σ_g w_g m_ig (ŷ_ig − y_ig)² / Σ_i Σ_g w_g m_ig,
+    w_g = c · (1 + (λ − 1) · 1[g ∈ S])
+
+- `m_ig` is 1 if the target is measured.
+- `c` normalizes the weights to average 1 over the 4,100 target genes, so the loss scale matches M0. S is 1,547 of the 4,100 targets, so the 2,553 non-selective targets provide the contrast.
+- λ, the up-weighting of selective genes, is chosen on validation from {2, 5, 10}.
+
+Why this version first:
+- It is bounded, so no gene can dominate.
+- It uses the same training-only gene set as the primary metric.
+- It has a single interpretable parameter.
+- It has a direct negative control (A1: the same λ on a random set of 1,547 target genes, drawn with a fixed seed).
+
+A raw continuous NormLRT weight is not the primary variant, because it would amplify the noisiest heavy-tailed genes.
+
+## 6. Outcomes
+
+**[proposed] Primary metric:** the mean over held-out lines of the **average precision (AP)** for recovering that line's positives in S. For each line, the 1,547 genes in S are ranked by predicted gene effect (most negative first) and scored against the positive labels in §3.
+
+- This tests the cell-line-specific question: among cohort-selective genes, which does *this* line depend on?
+- B0 ranks the genes identically for every line, so beating B0 requires personalized predictions.
+- The random-ranking baseline is the line's positive fraction, about 11%.
+
+**[proposed] Secondary metrics**, each reported separately:
+
+1. Overall masked MSE and MAE over all target genes.
+2. Masked MSE restricted to S.
+3. Precision@20 within S, per line.
+4. Per-line Pearson correlation over all genes, and over S.
+5. Per-gene Pearson correlation across held-out lines, for genes in S. This measures whether the model captures between-line variation. Genes with fewer than 3 positives among held-out lines are excluded, and the count is reported.
+6. All of the above stratified by lineage (lineages with at least 5 test lines: 17), by `ModelType`, and by dependency strength (genes binned by training NormLRT).
+
+Per-line and per-gene metrics are averaged with equal weight per line or gene, so a few entries cannot dominate.
+
+## 7. Model selection [proposed]
+
+- Hyperparameters of every model are chosen on **validation** using the primary metric, with the same trial budget for M0 and M1.
+- Early stopping uses each model's own objective on validation lines.
+- Validation overall MSE is reported for each chosen configuration. If M1 gains on the primary metric while losing more than 5% overall MSE relative to M0, present the result as a trade-off rather than an improvement.
+
+## 8. Statistical analysis [proposed]
+
+- **Unit of analysis:** the held-out cell line. Gene–line entries are not treated as independent.
+- **Primary comparison:** M1 vs M0 on the test primary metric. Per-line AP is averaged over the 5 training seeds first. The 95% CI for the mean difference comes from a **paired bootstrap over test lines** (10,000 resamples, seed 189). The SD across training seeds is also reported. There is one pre-specified primary comparison, so no multiplicity correction is applied to it.
+- **Secondary comparisons:** M1 vs B0, B0-L, B1 and A1, and all secondary metrics. These are reported with the same bootstrap CIs and labelled exploratory.
+- **Robustness:** sensitivity of M1 to the definition of S, using the grid in `selectivity/selectivity_train_seed189.json`. Each alternative S is retrained and evaluated on validation only, unless the partners agree otherwise beforehand.
+
+## 9. Leakage checklist
+
+Check each item before the final test run, and record the result in the Part 4 report.
+
+- [x] Split assignment uses metadata only, with no gene-effect or dependency values (`src/depsel/splits.py`).
+- [x] Models from one patient are never in different splits (asserted in `scripts/make_split.py`).
+- [x] Split file committed with seed, input hashes and code hashes; regeneration is verified by `pixi run make-split --check`.
+- [x] NormLRT and dependent-line counts computed on training lines only. Held-out rows are dropped before computation, and a unit test shows the table is unaffected by held-out values.
+- [x] Selective-gene criteria fixed from the training-only table before any model was trained.
+- [x] Target genes chosen from training lines only (training SD and the training-derived selective set). DeepDEP's published target list, chosen from 2018 data that overlaps our test lines, is not used for selection (`docs/model_inputs.md`).
+- [x] The NormLRT validation run on all lines (`data/processed/normlrt_validation.csv`) is used only as a numerical check, never for selection.
+- [ ] Expression scaling, imputation and feature selection fit on training lines only.
+- [ ] Hyperparameters, λ, early stopping and model choice use validation only.
+- [ ] Test predictions generated once, after configurations are frozen in a commit, and that commit hash recorded.
+- [ ] No re-running with new seeds or settings after seeing test results. Any such run is reported as post hoc.
+- [ ] Lineage means for B0-L computed from training lines only.
+
+## 10. Known limitations
+
+- Chronos gene effect and dependency probabilities are produced by DepMap from the whole released cohort. Some cross-line coupling is therefore inherent in the targets, and we cannot remove it.
+- Pan-cancer stratified splitting means every test lineage is also present in training (except the three train-only lineages). Results measure generalization to new lines of known cancer types, not to unseen cancer types.
+- CRISPR dependency is not drug-target validation, and selectivity here is relative to other cancer lines, not to normal tissue.

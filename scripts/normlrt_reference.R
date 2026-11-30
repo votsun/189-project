@@ -14,18 +14,28 @@ suppressPackageStartupMessages({
 min_length <- 10
 nu_range <- c(2, 5, 10, 25, 50, 100, 250, 500, 1000)
 
+# sn prints optimiser diagnostics ("score(dp): ...") when it does not converge;
+# capture them so the output stays readable. Results are unchanged.
+quiet <- function(expr) {
+  out <- NULL
+  invisible(capture.output(out <- suppressWarnings(expr)))
+  out
+}
+
 st_loglik_default <- function(vec) {
-  as.numeric(logLik(selm(data ~ 1, family = "ST", data = data.frame(data = vec))))
+  fit <- quiet(selm(data ~ 1, family = "ST", data = data.frame(data = vec)))
+  as.numeric(logLik(fit))
 }
 
 # Portal fallback: fit with nu fixed, then refit with nu free from there.
 st_loglik_init <- function(vec, starting_nu) {
   df <- data.frame(data = vec)
-  init_mod <- selm(data ~ 1, family = "ST", data = df,
-                   fixed.param = list(nu = starting_nu))
-  as.numeric(logLik(selm(data ~ 1, family = "ST", data = df,
-                         start = c(coef(init_mod, param.type = "DP"),
-                                   list(nu = starting_nu)))))
+  init_mod <- quiet(selm(data ~ 1, family = "ST", data = df,
+                         fixed.param = list(nu = starting_nu)))
+  fit <- quiet(selm(data ~ 1, family = "ST", data = df,
+                    start = c(coef(init_mod, param.type = "DP"),
+                              list(nu = starting_nu))))
+  as.numeric(logLik(fit))
 }
 
 lrt_test <- function(vec) {
@@ -40,7 +50,7 @@ lrt_test <- function(vec) {
       if (!inherits(r, "try-error")) { st_LL <- r; break }
     }
   }
-  n_LL <- fitdistr(vec, "normal")$loglik
+  n_LL <- suppressWarnings(fitdistr(vec, "normal")$loglik)
   stat <- if (is.na(st_LL)) NA else 2 * (st_LL - n_LL)
   c(stat, st_LL, n_LL, used_fallback)
 }
