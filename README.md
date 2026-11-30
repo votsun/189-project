@@ -12,10 +12,16 @@ Download `CRISPRGeneEffect.csv`, `Model.csv`, and `OmicsExpressionTPMLogp1HumanP
 
 ## Setup
 
-Install uv if you do not have it and run `uv sync` inside the repository.
+Install uv if you do not have it and run `uv sync` inside the repository. Run the tests with `uv run pytest`.
+
+The NormLRT validation script also needs R with the `sn` and `MASS` packages.
 
 ## Project files
 
 - `notebooks/01_depmap_data_preparation.ipynb`: Inspect, match, and prepare DepMap datasets.
+- `src/depsel/normlrt.py`: Gene-level NormLRT selectivity statistic (Python port of the DepMap portal code), computed on training cell lines only.
+- `docs/normlrt.md`: NormLRT method, validation against R, and open decisions.
+- `scripts/validate_normlrt.py`, `scripts/normlrt_reference.R`: Compare the Python NormLRT with the portal's R implementation.
+- `tests/`: Unit tests.
 
 The raw DepMap datasets are not stored in this repository.

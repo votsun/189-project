@@ -7,4 +7,20 @@ dependencies = [
     "numpy>=1.26,<3",
     "pandas>=2.1,<3",
     "pyarrow>=14",
+    "scipy>=1.13",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/depsel"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
