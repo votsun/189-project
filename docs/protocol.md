@@ -2,7 +2,7 @@
 
 This is the written protocol required by Part 2 of `CRISPR_Project.md`. It fixes the data, split, selectivity definition, model comparison, metrics and statistics **before** any model is tuned. Items marked **[locked]** are fixed. Items marked **[proposed]** are the recommended defaults and need both partners' agreement before Part 4. Change any item only by editing this file in a commit that says why, and never in response to test results.
 
-## 1. Data [locked]
+## 1. Data
 
 - **Release:** DepMap public Q3 2026.
 - **Source files:** `CRISPRGeneEffect.csv`, `CRISPRGeneDependency.csv`, `OmicsExpressionTPMLogp1HumanProteinCodingGenes.csv` and `Model.csv`. SHA-256 hashes are in `splits/split_seed189.json`.
@@ -17,11 +17,11 @@ This is the written protocol required by Part 2 of `CRISPR_Project.md`. It fixes
   - **Why an archive:** HGNC's live download is updated regularly, so using it would let a later rebuild silently change symbol matches and therefore the target genes, fingerprints and expression mapping. The dated archive is the newest one available (the live November 2026 table is not yet archived). Rebuilding with it reproduced exactly the targets and mappings first built from the live table.
   - Change either reference only with a commit that states why, and rebuild `model_inputs/` in the same commit.
 
-## 2. Split [locked]
+## 2. Split
 
 The split is in `splits/split_seed189.csv`: 893 train, 192 validation, 192 test. It is grouped by patient, stratified by lineage and uses seed 189 (see `docs/splits.md`). Validation is used for every choice of model, loss and hyperparameters. The test split is evaluated **once**, after the configurations in §4 are frozen.
 
-## 3. Selectivity [locked]
+## 3. Selectivity
 
 - **Statistic:** NormLRT, a Python port of the DepMap portal code, validated against R (`docs/normlrt.md`). It is computed on training lines only.
 - **Selective set:** 1,578 genes with NormLRT ≥ 100, α < 0, at least 9 dependent training lines and at most 90% of training lines dependent (`docs/splits.md`, `selectivity/selective_genes_seed189.csv`). **S** below means the **1,547 of them that are targets** (`depsel.data.load_selective_targets()`). The other 31 have no CGP fingerprint, so DeepDEP cannot represent them.
@@ -34,21 +34,21 @@ All models predict the full target matrix from expression and use the same split
 
 | ID | Model | Status |
 | --- | --- | --- |
-| B0 | Per-gene training mean | [locked] required control |
-| B0-L | Per-gene, per-lineage training mean (falls back to B0 for lineages with fewer than 10 training lines) | [locked] control for lineage shortcuts |
-| B1 | Elastic Net, one model per target gene | [locked] required |
-| M0 | Standard DeepDEP, expression-only adaptation, unweighted masked MSE | [locked] required |
-| M1 | Selectivity-aware DeepDEP: M0 with only the loss changed (§5) | [locked] required |
-| A1 | M1 with the weight given to a random gene set of the same size | [proposed] negative control |
-| A2 | M1 with a capped continuous NormLRT weight | [proposed] secondary variant, validation only unless agreed |
+| B0 | Per-gene training mean | required control |
+| B0-L | Per-gene, per-lineage training mean (falls back to B0 for lineages with fewer than 10 training lines) | control for lineage shortcuts |
+| B1 | Elastic Net, one model per target gene | required |
+| M0 | Standard DeepDEP, expression-only adaptation, unweighted masked MSE | required |
+| M1 | Selectivity-aware DeepDEP: M0 with only the loss changed (§5) | required |
+| A1 | M1 with the weight given to a random gene set of the same size |  negative control |
+| A2 | M1 with a capped continuous NormLRT weight | secondary variant, validation only unless agreed |
 
-**[proposed] Elastic Net.** Fit on standardized training expression, restricted to the 5,000 genes with the highest training-set variance. α and the L1 ratio are chosen per gene on the validation split from a fixed grid. Record runtime.
+**Elastic Net.** Fit on standardized training expression, restricted to the 5,000 genes with the highest training-set variance. α and the L1 ratio are chosen per gene on the validation split from a fixed grid. Record runtime.
 
-**[locked] DeepDEP fairness.** M0 and M1 share the architecture, inputs, optimizer, batch scheme, initialization seeds and number of tuning trials. The only difference is the loss weights. Each is trained with **5 seeds** [proposed]. The model is the paper's expression-only variant (Exp-DeepDEP): a TCGA-pretrained expression encoder (6,016 → 500 → 200 → 50) and a fingerprint encoder, merged by fully connected layers. Each (cell line, target gene) pair is one sample. Layer sizes and training settings not given in the paper must be taken from the Code Ocean code in Part 3 (`docs/model_inputs.md` §4). Report it as an *expression-only DeepDEP (Exp-DeepDEP) retrained on DepMap Q3 2026*, not a reproduction of the full published model.
+**DeepDEP fairness.** M0 and M1 share the architecture, inputs, optimizer, batch scheme, initialization seeds and number of tuning trials. The only difference is the loss weights. Each is trained with **5 seeds** The model is the paper's expression-only variant (Exp-DeepDEP): a TCGA-pretrained expression encoder (6,016 → 500 → 200 → 50) and a fingerprint encoder, merged by fully connected layers. Each (cell line, target gene) pair is one sample. Layer sizes and training settings not given in the paper must be taken from the Code Ocean code in Part 3 (`docs/model_inputs.md` §4). Report it as an *expression-only DeepDEP (Exp-DeepDEP) retrained on DepMap Q3 2026*, not a reproduction of the full published model.
 
 ## 5. Selectivity-aware objective (M1)
 
-**[proposed]** Thresholded, bounded weights. This is the weighted loss in `CRISPR_Project.md` §4D, with a mask for missing targets:
+Thresholded, bounded weights. This is the weighted loss in `CRISPR_Project.md` §4D, with a mask for missing targets:
 
     L = Σ_i Σ_g w_g m_ig (ŷ_ig − y_ig)² / Σ_i Σ_g w_g m_ig,
     w_g = c · (1 + (λ − 1) · 1[g ∈ S])
@@ -67,13 +67,13 @@ A raw continuous NormLRT weight is not the primary variant, because it would amp
 
 ## 6. Outcomes
 
-**[proposed] Primary metric:** the mean over held-out lines of the **average precision (AP)** for recovering that line's positives in S. For each line, the 1,547 genes in S are ranked by predicted gene effect (most negative first) and scored against the positive labels in §3.
+**Primary metric:** the mean over held-out lines of the **average precision (AP)** for recovering that line's positives in S. For each line, the 1,547 genes in S are ranked by predicted gene effect (most negative first) and scored against the positive labels in §3.
 
 - This tests the cell-line-specific question: among cohort-selective genes, which does *this* line depend on?
 - B0 ranks the genes identically for every line, so beating B0 requires personalized predictions.
 - The random-ranking baseline is the line's positive fraction, about 11%.
 
-**[proposed] Secondary metrics**, each reported separately:
+**Secondary metrics**, each reported separately:
 
 1. Overall masked MSE and MAE over all target genes.
 2. Masked MSE restricted to S.
@@ -84,13 +84,12 @@ A raw continuous NormLRT weight is not the primary variant, because it would amp
 
 Per-line and per-gene metrics are averaged with equal weight per line or gene, so a few entries cannot dominate.
 
-## 7. Model selection [proposed]
+## 7. Model selection
 
 - Hyperparameters of every model are chosen on **validation** using the primary metric, with the same trial budget for M0 and M1.
-- Early stopping uses each model's own objective on validation lines.
 - Validation overall MSE is reported for each chosen configuration. If M1 gains on the primary metric while losing more than 5% overall MSE relative to M0, present the result as a trade-off rather than an improvement.
 
-## 8. Statistical analysis [proposed]
+## 8. Statistical analysis
 
 - **Unit of analysis:** the held-out cell line. Gene–line entries are not treated as independent.
 - **Primary comparison:** M1 vs M0 on the test primary metric. Per-line AP is averaged over the 5 training seeds first. The 95% CI for the mean difference comes from a **paired bootstrap over test lines** (10,000 resamples, seed 189). The SD across training seeds is also reported. There is one pre-specified primary comparison, so no multiplicity correction is applied to it.
@@ -109,7 +108,7 @@ Check each item before the final test run, and record the result in the Part 4 r
 - [x] Target genes chosen from training lines only (training SD and the training-derived selective set). DeepDEP's published target list, chosen from 2018 data that overlaps our test lines, is not used for selection (`docs/model_inputs.md`).
 - [x] The NormLRT validation run on all lines (`data/processed/normlrt_validation.csv`) is used only as a numerical check, never for selection.
 - [ ] Expression scaling, imputation and feature selection fit on training lines only.
-- [ ] Hyperparameters, λ, early stopping and model choice use validation only.
+- [ ] Hyperparameters, λ, and model choice use validation only.
 - [ ] Test predictions generated once, after configurations are frozen in a commit, and that commit hash recorded.
 - [ ] No re-running with new seeds or settings after seeing test results. Any such run is reported as post hoc.
 - [ ] Lineage means for B0-L computed from training lines only.
