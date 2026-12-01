@@ -1,0 +1,278 @@
+{
+  "seed": 189,
+  "fractions": {
+    "train": 0.7,
+    "validation": 0.15,
+    "test": 0.15
+  },
+  "group_column": "PatientID",
+  "strata_column": "OncotreeLineage",
+  "min_eval_lineage_size": 7,
+  "train_only_lineages": [
+    "Adrenal Gland",
+    "Testis",
+    "Vulva/Vagina"
+  ],
+  "exclusions": {
+    "rule": "OncotreePrimaryDisease == Non-Cancerous",
+    "models": [
+      "ACH-000133",
+      "ACH-000206",
+      "ACH-001310",
+      "ACH-001422",
+      "ACH-001453",
+      "ACH-001520",
+      "ACH-001627",
+      "ACH-001648",
+      "ACH-001649",
+      "ACH-002462",
+      "ACH-002463",
+      "ACH-002464",
+      "ACH-002465",
+      "ACH-002467",
+      "ACH-003722"
+    ]
+  },
+  "counts": {
+    "train": 893,
+    "validation": 192,
+    "test": 192,
+    "excluded": 15
+  },
+  "fraction_of_cohort": {
+    "train": 0.6993,
+    "validation": 0.1504,
+    "test": 0.1504
+  },
+  "multi_model_patients": 41,
+  "balance": {
+    "lineage": {
+      "Adrenal Gland": {
+        "train": 1,
+        "validation": 0,
+        "test": 0
+      },
+      "Ampulla of Vater": {
+        "train": 6,
+        "validation": 2,
+        "test": 1
+      },
+      "Biliary Tract": {
+        "train": 25,
+        "validation": 5,
+        "test": 6
+      },
+      "Bladder/Urinary Tract": {
+        "train": 24,
+        "validation": 5,
+        "test": 5
+      },
+      "Bone": {
+        "train": 34,
+        "validation": 8,
+        "test": 7
+      },
+      "Bowel": {
+        "train": 56,
+        "validation": 12,
+        "test": 12
+      },
+      "Breast": {
+        "train": 45,
+        "validation": 10,
+        "test": 10
+      },
+      "CNS/Brain": {
+        "train": 88,
+        "validation": 19,
+        "test": 19
+      },
+      "Cervix": {
+        "train": 12,
+        "validation": 3,
+        "test": 3
+      },
+      "Esophagus/Stomach": {
+        "train": 62,
+        "validation": 13,
+        "test": 14
+      },
+      "Eye": {
+        "train": 7,
+        "validation": 2,
+        "test": 1
+      },
+      "Head and Neck": {
+        "train": 44,
+        "validation": 9,
+        "test": 10
+      },
+      "Kidney": {
+        "train": 22,
+        "validation": 5,
+        "test": 4
+      },
+      "Liver": {
+        "train": 17,
+        "validation": 4,
+        "test": 4
+      },
+      "Lung": {
+        "train": 86,
+        "validation": 18,
+        "test": 19
+      },
+      "Lymphoid": {
+        "train": 66,
+        "validation": 14,
+        "test": 14
+      },
+      "Myeloid": {
+        "train": 30,
+        "validation": 7,
+        "test": 6
+      },
+      "Ovary/Fallopian Tube": {
+        "train": 41,
+        "validation": 9,
+        "test": 9
+      },
+      "Pancreas": {
+        "train": 48,
+        "validation": 10,
+        "test": 11
+      },
+      "Peripheral Nervous System": {
+        "train": 28,
+        "validation": 6,
+        "test": 6
+      },
+      "Pleura": {
+        "train": 15,
+        "validation": 3,
+        "test": 3
+      },
+      "Prostate": {
+        "train": 10,
+        "validation": 2,
+        "test": 2
+      },
+      "Skin": {
+        "train": 52,
+        "validation": 11,
+        "test": 11
+      },
+      "Soft Tissue": {
+        "train": 34,
+        "validation": 8,
+        "test": 7
+      },
+      "Testis": {
+        "train": 4,
+        "validation": 0,
+        "test": 0
+      },
+      "Thyroid": {
+        "train": 8,
+        "validation": 1,
+        "test": 2
+      },
+      "Uterus": {
+        "train": 26,
+        "validation": 6,
+        "test": 6
+      },
+      "Vulva/Vagina": {
+        "train": 2,
+        "validation": 0,
+        "test": 0
+      }
+    },
+    "ModelType": {
+      "Cell Line": {
+        "train": 817,
+        "validation": 174,
+        "test": 179
+      },
+      "Organoid": {
+        "train": 76,
+        "validation": 18,
+        "test": 13
+      }
+    },
+    "PrimaryOrMetastasis": {
+      "Metastatic": {
+        "train": 272,
+        "validation": 67,
+        "test": 67
+      },
+      "Primary": {
+        "train": 534,
+        "validation": 110,
+        "test": 106
+      },
+      "Recurrent": {
+        "train": 10,
+        "validation": 1,
+        "test": 2
+      },
+      "Unknown": {
+        "train": 77,
+        "validation": 14,
+        "test": 17
+      }
+    },
+    "missing_gene_effect_entries_per_line": {
+      "100-399": {
+        "train": 139,
+        "validation": 31,
+        "test": 28
+      },
+      "400-599": {
+        "train": 135,
+        "validation": 24,
+        "test": 31
+      },
+      "600-899": {
+        "train": 564,
+        "validation": 121,
+        "test": 121
+      },
+      "<100": {
+        "train": 18,
+        "validation": 6,
+        "test": 3
+      },
+      ">=900": {
+        "train": 37,
+        "validation": 10,
+        "test": 9
+      }
+    }
+  },
+  "provenance": {
+    "inputs": {
+      "Model.csv": "65eb1895800e71a963a3ab56e5d08c8d006cb0d9e7aa68f7e34a3810a2a3cbc7",
+      "CRISPRGeneEffect.csv": "1e0c492944a7297c0eda179081a1e81a1cfe41a97628facd7eddbdda1a7504ee",
+      "CRISPRGeneDependency.csv": "c1177633cba85e460d8c4dad8dd1388b5744629e1e267bc354cb7dfc1794a718",
+      "OmicsExpressionTPMLogp1HumanProteinCodingGenes.csv": "252d1fedc7014953b19ffe5d68151b4df973c8078b12c9e5ccd97e292548d177"
+    },
+    "aligned_metadata_sha256": "22cf933d58fb3911946028f3e574d0035ba0bc415feffe679e4c391b5549af86",
+    "code_sha256": {
+      "src/depsel/splits.py": "6b8823a67814f497462f0428136ed61622d97fae4c1b115bd584dbe208e2e574",
+      "scripts/make_split.py": "d96c9e6abb4deb0878b92cc16909d3adf4b8be8d897d61c18c74521617047f0e"
+    },
+    "git": {
+      "commit": "f426aac5bcd56b8969c1c0c1dfc4aae4c3262318",
+      "dirty": true
+    },
+    "environment": {
+      "python": "3.14.10",
+      "numpy": "2.5.5",
+      "pandas": "2.3.3",
+      "scipy": "1.18.1",
+      "platform": "macOS-15.7.3-arm64-arm-64bit-Mach-O"
+    }
+  },
+  "split_file_sha256": "d33ce7e30751be0c3c1cdcb2a3a9a623940c004d4571eae78e538b9d86d80478"
+}

@@ -1,0 +1,124 @@
+{
+  "split_file": "splits/split_seed189.csv",
+  "split_file_sha256": "d33ce7e30751be0c3c1cdcb2a3a9a623940c004d4571eae78e538b9d86d80478",
+  "n_train_lines": 893,
+  "n_genes": 18434,
+  "dependent_definition": "CRISPRGeneDependency probability > 0.5",
+  "status_counts": {
+    "ok": 18269,
+    "boundary": 165
+  },
+  "normlrt_quantiles": {
+    "0.1": 22.89,
+    "0.25": 40.73,
+    "0.5": 65.99,
+    "0.75": 106.35,
+    "0.9": 169.78,
+    "0.99": 415.98
+  },
+  "threshold_grid_alpha_negative": [
+    {
+      "min_dependent": 1,
+      "max_frac_dependent": 0.5,
+      "any_normlrt": 9391,
+      "normlrt>=100": 3236,
+      "normlrt>=200": 974,
+      "normlrt>=300": 392,
+      "normlrt>=500": 100
+    },
+    {
+      "min_dependent": 1,
+      "max_frac_dependent": 0.9,
+      "any_normlrt": 10015,
+      "normlrt>=100": 3322,
+      "normlrt>=200": 992,
+      "normlrt>=300": 397,
+      "normlrt>=500": 101
+    },
+    {
+      "min_dependent": 5,
+      "max_frac_dependent": 0.5,
+      "any_normlrt": 5426,
+      "normlrt>=100": 1987,
+      "normlrt>=200": 766,
+      "normlrt>=300": 360,
+      "normlrt>=500": 99
+    },
+    {
+      "min_dependent": 5,
+      "max_frac_dependent": 0.9,
+      "any_normlrt": 6050,
+      "normlrt>=100": 2073,
+      "normlrt>=200": 784,
+      "normlrt>=300": 365,
+      "normlrt>=500": 100
+    },
+    {
+      "min_dependent": 9,
+      "max_frac_dependent": 0.5,
+      "any_normlrt": 4144,
+      "normlrt>=100": 1492,
+      "normlrt>=200": 614,
+      "normlrt>=300": 309,
+      "normlrt>=500": 93
+    },
+    {
+      "min_dependent": 9,
+      "max_frac_dependent": 0.9,
+      "any_normlrt": 4768,
+      "normlrt>=100": 1578,
+      "normlrt>=200": 632,
+      "normlrt>=300": 314,
+      "normlrt>=500": 94
+    },
+    {
+      "min_dependent": 18,
+      "max_frac_dependent": 0.5,
+      "any_normlrt": 2871,
+      "normlrt>=100": 994,
+      "normlrt>=200": 415,
+      "normlrt>=300": 217,
+      "normlrt>=500": 75
+    },
+    {
+      "min_dependent": 18,
+      "max_frac_dependent": 0.9,
+      "any_normlrt": 3495,
+      "normlrt>=100": 1080,
+      "normlrt>=200": 433,
+      "normlrt>=300": 222,
+      "normlrt>=500": 76
+    }
+  ],
+  "selection_criteria": {
+    "min_normlrt": 100.0,
+    "min_dependent": 9,
+    "max_frac_dependent": 0.9,
+    "require_negative_skew": true
+  },
+  "n_selected_genes": 1578,
+  "selected_genes_file": "selective_genes_seed189.csv",
+  "runtime_seconds": 554.6,
+  "provenance": {
+    "gene_effect_sha256": "88399ea50a81ffae5faf32cac2e0c5ac6aed1620835b1a6fdb14e1690fc0d36d",
+    "dependency_sha256": "9b201e806342cca63f82edb8fa71bc58b745d37c25b8906f1ef0b7509929eb5d",
+    "code_sha256": {
+      "src/depsel/normlrt.py": "c3189d6bb86b70ba25174dd4a843f17b4e1c7fed259bd6bec9317e7e9f175d7a",
+      "src/depsel/selectivity.py": "ad6639e96860b732afefd7d4f543bf76fbf41d6d992455b06b49d7d6f898fc6f",
+      "scripts/compute_selectivity.py": "d5a524bae77e6dbfc71e4d5186dbc966d8f0bd0cf937661d1b343c14c5aaa176"
+    },
+    "git": {
+      "commit": "f426aac5bcd56b8969c1c0c1dfc4aae4c3262318",
+      "dirty": true
+    },
+    "environment": {
+      "python": "3.14.10",
+      "numpy": "2.5.5",
+      "pandas": "2.3.3",
+      "scipy": "1.18.1",
+      "platform": "macOS-15.7.3-arm64-arm-64bit-Mach-O"
+    }
+  },
+  "table_sha256": "c85247b08fb36a21c922fa13c40edd0996d6e400d3ec1aed1eb284e77739c3ab",
+  "selected_genes_sha256": "392113c437612ae916263d33fe18efeb312f6bb99e5e44a9424c5ede7c50a62b"
+}

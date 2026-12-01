@@ -5,3 +5,6 @@ __pycache__/
 venv/
 data/
 *.pyc
+
+# Planning file
+CRISPR_Project.md

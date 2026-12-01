@@ -1,0 +1,80 @@
+{
+  "split_file": "splits/split_seed189.csv",
+  "split_file_sha256": "d33ce7e30751be0c3c1cdcb2a3a9a623940c004d4571eae78e538b9d86d80478",
+  "selective_genes_file": "selectivity/selective_genes_seed189.csv",
+  "selective_genes_sha256": "392113c437612ae916263d33fe18efeb312f6bb99e5e44a9424c5ede7c50a62b",
+  "target_rule": "(training SD of gene effect > 0.2 OR selective) AND at least one CGP fingerprint membership",
+  "n_targets": 4100,
+  "n_targets_selective": 1547,
+  "n_targets_non_selective": 2553,
+  "n_selective_without_fingerprint": 31,
+  "n_train_sd_gt_0.2_without_fingerprint": 62,
+  "n_targets_in_deepdep_published_depoi": 1016,
+  "fingerprint": {
+    "n_gene_sets": 3115,
+    "n_target_genes": 4100,
+    "mean_sets_per_target": 26.78,
+    "symbol_matching_all_fingerprint_genes": {
+      "exact": 15888,
+      "unmatched": 3031,
+      "hgnc_previous": 1645
+    }
+  },
+  "deepdep_expression": {
+    "n_genes": 6016,
+    "n_matched": 5361,
+    "n_filled_with_prep4deepdep_mean": 655,
+    "symbol_matching": {
+      "exact": 5095,
+      "unmatched": 655,
+      "hgnc_previous": 266
+    }
+  },
+  "deepdep_published_depoi_matched": {
+    "exact": 1229,
+    "hgnc_previous": 59,
+    "unmatched": 10
+  },
+  "references": {
+    "prep4deepdep": {
+      "repo": "https://github.com/ChenLabGCCRI/Prep4DeepDEP",
+      "commit": "f713c84b733a90d7644db789925a2fb4f9f41a68",
+      "files_sha256": {
+        "ccle_exp_for_missing_value_6016.RData": "35982eba38b4e7d5673746962a8cf1aa21b18f0f15599d7ad8e730faaa5aae99",
+        "default_dep_genes_1298.RData": "38e185e3bc166b683c022316768c062f10a7cd7ea1b1b6ae23dd012552c566b3",
+        "gene_fingerprints_CGP.RData": "9cb86a1e9683bf9bf34803276a7124c5dc3f138abadac1511f56490a4855087b"
+      }
+    },
+    "hgnc": {
+      "release": "2026-10-06",
+      "url": "https://storage.googleapis.com/public-download-files/hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2026-10-06.txt",
+      "sha256": "8bf6f686e640dbc864a346484626953621b0500d900d26cd085a35c2782d725d"
+    }
+  },
+  "provenance": {
+    "gene_effect_sha256": "88399ea50a81ffae5faf32cac2e0c5ac6aed1620835b1a6fdb14e1690fc0d36d",
+    "expression_sha256": "8a9c72d4c46a72a682dc61a692caea1154a899c0360fe45fa851db9b1f64951a",
+    "code_sha256": {
+      "src/depsel/gene_ids.py": "c2454688c7ba45b618b79d19c2a320f018643e0aeb8b39aeba522d3b894679c9",
+      "src/depsel/deepdep_inputs.py": "92b2280aec27cc1d9a823c7c29ad3354722b286c3142a7caf74961fab6950a4c",
+      "scripts/prepare_model_inputs.py": "e8aa4ffc0b48afdfcf29f4d100217290e8e398742e72e7678450318bf9b0446d",
+      "scripts/export_prep4deepdep.R": "b444eb5329d00a2c9be5d350ff44aef23086dc9b8e9bd7dbad812de732eed4e5"
+    },
+    "git": {
+      "commit": "f426aac5bcd56b8969c1c0c1dfc4aae4c3262318",
+      "dirty": true
+    },
+    "environment": {
+      "python": "3.14.10",
+      "numpy": "2.5.5",
+      "pandas": "2.3.3",
+      "scipy": "1.18.1",
+      "platform": "macOS-15.7.3-arm64-arm-64bit-Mach-O"
+    }
+  },
+  "outputs_sha256": {
+    "model_inputs/target_genes.csv": "77d8a4c53368ffc2e838dc63e7e21812eabc79d621a684c1885625a5d702730b",
+    "model_inputs/fingerprint_cgp_targets.parquet": "ad854d24ddabd31fb93a6ebf57c471c31edc8e8e68975c2c4a7e0f0c71f8355e",
+    "model_inputs/deepdep_expression_genes.csv": "11779a6616830a2cd10f62747b1e7a58ac0fbec2b0a3f246f17cbcfb8392711c"
+  }
+}

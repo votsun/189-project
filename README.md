@@ -4,18 +4,101 @@ CS 189 bioinformatics project investigating whether a selectivity-aware training
 
 Using DepMap gene expression and CRISPR gene-effect data, we will compare a standard DeepDEP model with a modified version that emphasizes genes whose effects vary across cancer cell lines. An Elastic Net model will serve as a baseline. Models will be evaluated on held-out cell lines, with selective dependency recovery assessed separately from overall prediction accuracy.
 
-## Data
+## Getting started (new users)
 
-Using Q3 2026 public data from DepMap, which is available at [this link](https://depmap.org/portal/data_page/?tab=allData).
+The split, the selectivity results and the model inputs are committed, so you **do not** run those steps. You only rebuild the large data matrices that are too big for Git.
 
-Download `CRISPRGeneEffect.csv`, `Model.csv`, and `OmicsExpressionTPMLogp1HumanProteinCodingGenes.csv` and move them into `data/initial`.
+1. **Install [pixi](https://pixi.sh)**, then run `pixi install` in the repository. This creates the Python and R environment pinned in `pixi.lock`.
+2. **Download the DepMap data** (public release Q3 2026, <https://depmap.org/portal/data_page/?tab=allData>) into `data/initial/`:
+   - `CRISPRGeneEffect.csv`
+   - `CRISPRGeneDependency.csv`
+   - `Model.csv`
+   - `OmicsExpressionTPMLogp1HumanProteinCodingGenes.csv`
+3. **Build the aligned matrices** in `data/processed/` (a few minutes):
+   ```
+   pixi run jupyter nbconvert --to notebook --execute --inplace notebooks/01_depmap_data_preparation.ipynb
+   ```
+   You can also open the notebook with `pixi run lab` and run all cells. It should report 1,292 matched models.
+4. **Build the DeepDEP expression input** from the committed gene list. This needs no internet and no R:
+   ```
+   pixi run deepdep-expression
+   ```
+5. **Check everything:**
+   ```
+   pixi run test
+   ```
+   The integration tests in `tests/test_model_inputs.py` confirm that your matrices line up with the committed split, target genes and fingerprints.
 
-## Setup
+Models then load all data through `depsel.data` (see `docs/model_inputs.md`).
 
-Install uv if you do not have it and run `uv sync` inside the repository.
+## What is committed and what is generated
 
-## Project files
+| Output | Location | In Git? | How you get it |
+| --- | --- | --- | --- |
+| Raw DepMap files | `data/initial/` | No | Download (step 2) |
+| Aligned expression, gene effect, dependency probability, metadata (matrices of 124 to 135 MB each) | `data/processed/` | No: above GitHub's 100 MB file limit | Notebook (step 3) |
+| DeepDEP-ordered expression (6,016 genes, 38 MB) | `data/processed/expression_deepdep6016.parquet` | No | `pixi run deepdep-expression` (step 4) |
+| Train/validation/test split | `splits/` | Yes | Committed |
+| Training-only selectivity table and the 1,578 selective genes | `selectivity/` | Yes | Committed |
+| 4,100 target genes, CGP fingerprints, DeepDEP expression gene list | `model_inputs/` | Yes | Committed |
 
-- `notebooks/01_depmap_data_preparation.ipynb`: Inspect, match, and prepare DepMap datasets.
+## Rebuilding the committed outputs (maintainers only)
 
-The raw DepMap datasets are not stored in this repository.
+These steps produced the committed files. Rerun them only to deliberately change or re-verify the protocol; any change must be committed together with the reason.
+
+```
+pixi run make-split --check        # confirm the split reproduces (no files written)
+pixi run make-split                # rewrite splits/ (seed 189)
+pixi run selectivity --n-jobs 10   # rewrite selectivity/ (about 9 min; deterministic)
+pixi run model-inputs              # rewrite model_inputs/ and the DeepDEP expression matrix
+pixi run validate-normlrt          # compare Python NormLRT with the R reference (check only)
+```
+
+The order is notebook → `make-split` → `selectivity` → `model-inputs`. Each step reads the previous step's committed output.
+
+`model-inputs` downloads two external references, both pinned and hash-checked: DeepDEP's reference files (a fixed Prep4DeepDEP commit) and HGNC's gene-symbol history (the 2026-10-06 monthly archive). A rebuild therefore reproduces `model_inputs/` exactly.
+
+## Environment
+
+pixi installs Python and R, with all packages, from conda-forge. Run commands with `pixi run <command>` or inside `pixi shell`. Other tasks: `pixi run test` (tests) and `pixi run lab` (JupyterLab). Supported platforms are macOS (Apple silicon and Intel), Linux x86-64 and Windows x86-64.
+
+## Project structure
+
+```
+189-project/
+├── data/                                  # not in Git; see "Getting started"
+│   ├── initial/                           # raw DepMap downloads
+│   ├── external/                          # downloaded DeepDEP (Prep4DeepDEP) and HGNC references
+│   └── processed/                         # aligned matrices (notebook, model-inputs)
+├── docs/
+│   ├── protocol.md                        # experimental protocol: models, loss, metrics, statistics, leakage checklist
+│   ├── model_inputs.md                    # target genes and model inputs for Parts 3+
+│   ├── splits.md                          # split rules and the locked selective-gene definition
+│   └── normlrt.md                         # NormLRT method and validation against R
+├── notebooks/
+│   └── 01_depmap_data_preparation.ipynb   # match and align the DepMap files
+├── scripts/
+│   ├── make_split.py                      # pixi run make-split
+│   ├── compute_selectivity.py             # pixi run selectivity
+│   ├── prepare_model_inputs.py            # pixi run model-inputs (maintainers)
+│   ├── build_deepdep_expression.py        # pixi run deepdep-expression
+│   ├── export_prep4deepdep.R              # converts DeepDEP's .RData references to text
+│   ├── validate_normlrt.py                # pixi run validate-normlrt
+│   └── normlrt_reference.R                # DepMap portal NormLRT in R (validation only)
+├── model_inputs/                          # 4,100 target genes, CGP fingerprints, DeepDEP expression gene list
+├── selectivity/                           # training-only NormLRT table and the 1,578 selective genes
+├── splits/                                # locked train/validation/test split (seed 189)
+├── src/
+│   └── depsel/
+│       ├── data.py                        # loaders for all model inputs (use these in Parts 3+)
+│       ├── deepdep_inputs.py              # builds the DeepDEP-ordered expression matrix
+│       ├── gene_ids.py                    # map old gene symbols to DepMap columns via HGNC
+│       ├── normlrt.py                     # NormLRT (Python port of the DepMap portal code)
+│       ├── selectivity.py                 # training-only selectivity table and gene selection
+│       ├── splits.py                      # patient-grouped, lineage-stratified split
+│       └── provenance.py                  # file hashes, git and package versions for output records
+├── tests/                                 # unit tests (pixi run test)
+├── pixi.lock                              # locked environment
+├── pyproject.toml                         # package, pixi environment and tasks
+└── README.md
+```
