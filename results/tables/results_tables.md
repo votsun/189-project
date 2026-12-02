@@ -20,8 +20,8 @@ Selective per-gene r excludes 350 genes with fewer than 3 positive test lines; i
 | Comparison | Mean per-line AP (primary) | Precision@20 | Selective per-gene r | Selective per-line r | Per-line r (all targets) | Selective MSE | MSE (all targets) | MAE (all targets) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | M1 − B0 (Per-gene training mean) | +0.0099 [+0.0059, +0.0142]* | +0.0109 [+0.0015, +0.0210]* | n/a | +0.0086 [+0.0051, +0.0125]* | +0.0014 [+0.0005, +0.0026]* | -0.0011 [-0.0017, -0.0006]* | -0.0014 [-0.0025, -0.0004]* | -0.0004 [-0.0012, +0.0003] |
-| M1 − B1 (Elastic Net) | -0.0569 [-0.0627, -0.0509]* | -0.0690 [-0.0813, -0.0563]* | -0.1302 [-0.1495, -0.1112]* | -0.0506 [-0.0557, -0.0455]* | -0.0067 [-0.0075, -0.0060]* | +0.0052 [+0.0046, +0.0058]* | +0.0060 [+0.0053, +0.0067]* | +0.0066 [+0.0059, +0.0073]* |
 | M1 − B0-L (Per-lineage training mean) | -0.0151 [-0.0218, -0.0083]* | -0.0232 [-0.0353, -0.0107]* | -0.0281 [-0.0536, -0.0053]* | -0.0136 [-0.0196, -0.0074]* | -0.0014 [-0.0024, -0.0002]* | +0.0013 [+0.0006, +0.0020]* | +0.0012 [+0.0002, +0.0022]* | +0.0012 [+0.0000, +0.0022]* |
+| M1 − B1 (Elastic Net) | -0.0569 [-0.0627, -0.0509]* | -0.0690 [-0.0813, -0.0563]* | -0.1302 [-0.1495, -0.1112]* | -0.0506 [-0.0557, -0.0455]* | -0.0067 [-0.0075, -0.0060]* | +0.0052 [+0.0046, +0.0058]* | +0.0060 [+0.0053, +0.0067]* | +0.0066 [+0.0059, +0.0073]* |
 | M1 − M0 (Exp-DeepDEP (standard)) | +0.0031 [+0.0017, +0.0045]* | -0.0058 [-0.0106, -0.0010]* | +0.0337 [-0.0089, +0.0401] | +0.0021 [+0.0010, +0.0032]* | +0.0004 [+0.0001, +0.0007]* | -0.0002 [-0.0004, -0.0001]* | -0.0005 [-0.0008, -0.0002]* | -0.0003 [-0.0005, -0.0000]* |
 | M1 − A1 (Random-gene control (2×)) | +0.0023 [+0.0010, +0.0034]* | -0.0015 [-0.0059, +0.0030] | +0.0010 [-0.0072, +0.0073] | +0.0011 [-0.0001, +0.0020] | +0.0002 [-0.0001, +0.0004] | -0.0001 [-0.0002, +0.0001] | -0.0003 [-0.0005, +0.0000] | -0.0002 [-0.0004, +0.0000] |
 
@@ -61,3 +61,32 @@ Primary comparison: M1 minus M0 mean per-line AP. * = 95% CI excludes 0. For MSE
 | Selective-gene NormLRT quartile | Q4 | 192 | 387 | 0.405 | 0.456 | 0.548 | 0.418 | 0.424 | 0.421 | B1 | +0.0058 [+0.0034, +0.0084]* |
 
 Columns B0…A1 are model IDs (see Table 1 order). Strata with fewer than 5 test lines are not reported. Stratified results are exploratory.
+
+## Table 4. Post hoc: wide-and-deep Exp-DeepDEP on the test split
+
+| Model | Mean per-line AP (primary) ↑ | Precision@20 ↑ | Selective per-gene r ↑ | Selective per-line r ↑ | Per-line r (all targets) ↑ | Selective MSE ↓ | MSE (all targets) ↓ | MAE (all targets) ↓ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Per-gene training mean | 0.547 | 0.773 | n/a | 0.617 | 0.907 | 0.0516 | 0.0869 | 0.2054 |
+| Per-lineage training mean | 0.572 | 0.807 | 0.179 | 0.639 | 0.910 | 0.0492 | 0.0843 | 0.2039 |
+| Elastic Net | 0.614 | 0.853 | 0.281 | 0.676 | 0.915 | 0.0453 | 0.0795 | 0.1984 |
+| Exp-DeepDEP (standard), locked | 0.554 ± 0.008 | 0.789 | 0.117 | 0.623 | 0.908 | 0.0507 | 0.0860 | 0.2053 |
+| Selectivity-aware Exp-DeepDEP (2×), locked | 0.557 ± 0.007 | 0.784 | 0.151 | 0.625 | 0.908 | 0.0505 | 0.0855 | 0.2051 |
+| Wide-and-deep Exp-DeepDEP (standard) | 0.607 ± 0.0002 | 0.838 | 0.270 | 0.671 | 0.915 | 0.0458 | 0.0796 | 0.1981 |
+| Selectivity-aware wide-and-deep (10×) | 0.607 ± 0.0001 | 0.838 | 0.271 | 0.671 | 0.915 | 0.0457 | 0.0795 | 0.1979 |
+| Wide-and-deep random-gene control (10×) | 0.607 ± 0.0001 | 0.838 | 0.271 | 0.671 | 0.915 | 0.0457 | 0.0795 | 0.1979 |
+
+Post hoc, reported alongside Tables 1–3: designed after the locked evaluation was opened (docs/deepdep_paper_issues.md §8). Lock committed in 2175eae before the test split was scored; selective weight 10× chosen on validation. W rows are means over seeds 189–193; the other rows are the locked predictions, rescored with the same bootstrap.
+
+## Table 5. Post hoc: selectivity-aware wide-and-deep (W1) minus each model: difference [95% CI]
+
+| Comparison | Mean per-line AP (primary) | Precision@20 | Selective per-gene r | Selective per-line r | Per-line r (all targets) | Selective MSE | MSE (all targets) | MAE (all targets) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| W1 − B0 (Per-gene training mean) | +0.0602 [+0.0533, +0.0671]* | +0.0654 [+0.0511, +0.0796]* | n/a | +0.0546 [+0.0485, +0.0608]* | +0.0082 [+0.0071, +0.0094]* | -0.0059 [-0.0067, -0.0051]* | -0.0074 [-0.0085, -0.0063]* | -0.0075 [-0.0085, -0.0066]* |
+| W1 − B0-L (Per-lineage training mean) | +0.0351 [+0.0296, +0.0408]* | +0.0312 [+0.0192, +0.0437]* | +0.0926 [+0.0784, +0.1053]* | +0.0324 [+0.0279, +0.0372]* | +0.0054 [+0.0046, +0.0064]* | -0.0035 [-0.0041, -0.0030]* | -0.0048 [-0.0056, -0.0040]* | -0.0060 [-0.0070, -0.0050]* |
+| W1 − B1 (Elastic Net) | -0.0067 [-0.0088, -0.0046]* | -0.0146 [-0.0240, -0.0051]* | -0.0094 [-0.0141, -0.0044]* | -0.0046 [-0.0061, -0.0031]* | +0.0001 [-0.0002, +0.0003] | +0.0004 [+0.0003, +0.0006]* | -0.0000 [-0.0002, +0.0002] | -0.0005 [-0.0008, -0.0003]* |
+| W1 − M0 (Exp-DeepDEP (standard), locked) | +0.0534 [+0.0477, +0.0589]* | +0.0486 [+0.0367, +0.0603]* | +0.1545 [+0.1018, +0.1658]* | +0.0481 [+0.0431, +0.0531]* | +0.0072 [+0.0065, +0.0079]* | -0.0050 [-0.0056, -0.0044]* | -0.0065 [-0.0071, -0.0058]* | -0.0074 [-0.0081, -0.0067]* |
+| W1 − M1 (Selectivity-aware Exp-DeepDEP (2×), locked) | +0.0503 [+0.0446, +0.0558]* | +0.0544 [+0.0428, +0.0661]* | +0.1208 [+0.1015, +0.1405]* | +0.0460 [+0.0410, +0.0510]* | +0.0068 [+0.0060, +0.0075]* | -0.0048 [-0.0053, -0.0042]* | -0.0060 [-0.0067, -0.0053]* | -0.0072 [-0.0079, -0.0065]* |
+| W1 − W0 (Wide-and-deep Exp-DeepDEP (standard)) | +0.0005 [+0.0000, +0.0011]* | -0.0005 [-0.0019, +0.0009] | +0.0013 [-0.0000, +0.0027] | +0.0004 [+0.0001, +0.0007]* | +0.0001 [+0.0000, +0.0001]* | -0.0000 [-0.0001, +0.0000] | -0.0001 [-0.0001, +0.0000] | -0.0002 [-0.0003, -0.0001]* |
+| W1 − WA1 (Wide-and-deep random-gene control (10×)) | -0.0000 [-0.0002, +0.0002] | +0.0002 [-0.0005, +0.0010] | +0.0003 [-0.0004, +0.0010] | -0.0001 [-0.0002, +0.0001] | -0.0000 [-0.0000, +0.0000] | -0.0000 [-0.0000, +0.0000] | -0.0000 [-0.0000, +0.0000] | +0.0000 [+0.0000, +0.0001]* |
+
+Primary post hoc comparison: W1 minus W0 mean per-line AP. W1 − WA1 tests whether any gain is specific to selective genes. * = 95% CI excludes 0.

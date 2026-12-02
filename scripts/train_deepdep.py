@@ -1,19 +1,11 @@
 """Train standard, selectivity-weighted, or random-control Exp-DeepDEP.
 
-With --gene-input embedding, the CGP fingerprint encoder is replaced by a learned
-per-gene embedding (post hoc variants E0/E1/EA1, docs/protocol.md §11).
---patience and --select-on change the stopping rule and the epoch kept; the
-defaults (3, mse) are the locked M0/M1/A1 settings. --encoder-init random
-replaces the TCGA-pretrained expression encoder weights with He-uniform random
-weights (IDs get an "R" suffix, e.g. E0R; docs/deepdep_paper_issues.md).
-Stabilizers for the bottleneck collapse (docs/deepdep_paper_issues.md §6), all
-off by default: --standardize-expression (training-line z-scores; requires the
-random encoder), --output-init mean (final layer starts at the training mean
-effect), --bottleneck-activation leaky (LeakyReLU at the 50-unit bottleneck).
-Every run logs how many bottleneck units are active on training lines each epoch.
---architecture wide-deep trains the wide-and-deep variant (src/depsel/deepdep_wide.py;
-IDs W0/W1/WA1): a frozen per-gene ridge on 50 training principal components of
-expression plus DeepDEP's fingerprint encoder and predictor, which learn the remainder.
+--architecture deepdep (default) trains the locked models M0/M1/A1.
+--architecture wide-deep trains the post hoc wide-and-deep variant
+(src/depsel/deepdep_wide.py; IDs W0/W1/WA1; docs/deepdep_paper_issues.md §8):
+a frozen per-gene ridge on 50 training principal components of expression plus
+DeepDEP's fingerprint encoder and predictor, which learn the remainder. The
+full wide-and-deep pipeline is scripts/run_wide_deep_pipeline.py.
 """
 
 from __future__ import annotations
@@ -31,7 +23,6 @@ from torch.nn.functional import mse_loss
 
 from depsel import data
 from depsel.deepdep import ExpressionDeepDEP
-from depsel.deepdep_embedding import EmbeddingDeepDEP
 from depsel.deepdep_wide import N_COMPONENTS, ExpressionSummary, WideDeepDEP, fit_wide
 from depsel.evaluation import validation_metrics
 from depsel.provenance import code_hashes, environment, sha256
@@ -62,47 +53,7 @@ def random_control_targets(genes: pd.Index, count: int) -> pd.Index:
     return genes[positions]
 
 
-EMBEDDING_IDS = {"M0": "E0", "M1": "E1", "A1": "EA1"}
 WIDE_IDS = {"M0": "W0", "M1": "W1", "A1": "WA1"}
-
-
-def randomize_expression_encoder(model: torch.nn.Module) -> None:
-    """Replace the TCGA-pretrained encoder weights with He-uniform weights and zero biases,
-    the initialization DeepDEP uses for its layers that are not pretrained."""
-    for layer in model.expression_encoder:
-        if isinstance(layer, torch.nn.Linear):
-            torch.nn.init.kaiming_uniform_(layer.weight, nonlinearity="relu")
-            torch.nn.init.zeros_(layer.bias)
-
-
-def start_output_at_mean(model: torch.nn.Module, mean_effect: float) -> None:
-    """Zero the final layer's weights and set its bias to the training mean, so the first
-    predictions are the mean effect instead of arbitrarily large values."""
-    final = model.predictor[-1]
-    torch.nn.init.zeros_(final.weight)
-    torch.nn.init.constant_(final.bias, mean_effect)
-
-
-def use_leaky_bottleneck(model: torch.nn.Module, slope: float = 0.01) -> None:
-    """Replace the bottleneck ReLU so a unit below zero still passes signal and gradient."""
-    if not isinstance(model.expression_encoder[-1], torch.nn.ReLU):
-        raise ValueError("Expected a ReLU at the expression bottleneck")
-    model.expression_encoder[-1] = torch.nn.LeakyReLU(slope)
-
-
-@torch.no_grad()
-def active_bottleneck_units(model: torch.nn.Module, x: torch.Tensor) -> int:
-    """Bottleneck units that are positive for at least one line."""
-    was_training = model.training
-    model.eval()
-    count = int((model.expression_encoder(x) > 0).any(0).sum())
-    model.train(was_training)
-    return count
-
-
-def selection_score(metrics: dict, select_on: str) -> float:
-    """Lower is better: validation MSE, or negative validation mean per-line AP."""
-    return metrics["masked_mse"] if select_on == "mse" else -metrics["mean_per_line_ap"]
 
 
 def weighted_mse(prediction: torch.Tensor, target: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:
@@ -187,28 +138,14 @@ def main() -> None:
     parser.add_argument("--selective-weight", type=int, choices=(1, 2, 5, 10), default=1,
                         help="relative weight for selective target genes (default: 1, standard DeepDEP)")
     parser.add_argument("--random-gene-control", action="store_true",
-                        help="weight a fixed random gene set instead of the selective set (requires 2×)")
+                        help="weight a fixed random gene set instead of the selective set (2× for the locked A1)")
     parser.add_argument("--architecture", choices=("deepdep", "wide-deep"), default="deepdep",
                         help="Exp-DeepDEP (default) or the wide-and-deep variant")
-    parser.add_argument("--gene-input", choices=("fingerprint", "embedding"), default="fingerprint",
-                        help="gene representation: CGP fingerprint encoder (default) or learned embedding")
-    parser.add_argument("--encoder-init", choices=("tcga", "random"), default="tcga",
-                        help="expression encoder start: TCGA-pretrained weights (default) or He-uniform random")
-    parser.add_argument("--standardize-expression", action="store_true",
-                        help="z-score expression with training-line means and SDs (requires --encoder-init random)")
-    parser.add_argument("--output-init", choices=("he", "mean"), default="he",
-                        help="final layer: He uniform (default) or zero weights with bias at the training mean")
-    parser.add_argument("--bottleneck-activation", choices=("relu", "leaky"), default="relu",
-                        help="activation at the 50-unit expression bottleneck (default: relu)")
-    parser.add_argument("--patience", type=int, default=PATIENCE,
-                        help=f"epochs without validation improvement before stopping (default: {PATIENCE})")
-    parser.add_argument("--select-on", choices=("mse", "ap"), default="mse",
-                        help="validation metric for early stopping and the kept epoch (default: mse)")
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--resume", action="store_true", help="resume from latest.pt in the output directory")
     args = parser.parse_args()
-    if not 1 <= args.max_epochs <= MAX_EPOCHS or args.seed < 0 or args.patience < 1:
-        parser.error(f"max-epochs must be 1–{MAX_EPOCHS}, seed nonnegative and patience at least 1")
+    if not 1 <= args.max_epochs <= MAX_EPOCHS or args.seed < 0:
+        parser.error(f"max-epochs must be 1–{MAX_EPOCHS} and seed must be nonnegative")
     if args.random_gene_control and args.selective_weight == 1:
         parser.error("the random-gene control needs a --selective-weight above 1")
     if args.random_gene_control and args.architecture != "wide-deep" and args.selective_weight != 2:
@@ -219,12 +156,6 @@ def main() -> None:
     if args.device == "mps" and not torch.backends.mps.is_available():
         parser.error("MPS is unavailable in this PyTorch environment")
     wide_deep = args.architecture == "wide-deep"
-    if wide_deep and (args.gene_input != "fingerprint" or args.encoder_init != "tcga" or args.standardize_expression
-                      or args.output_init != "he" or args.bottleneck_activation != "relu"):
-        parser.error("--architecture wide-deep has no expression encoder and always uses fingerprints; "
-                     "drop the encoder, gene-input and stabilizer options")
-    if args.standardize_expression and args.encoder_init != "random":
-        parser.error("--standardize-expression needs --encoder-init random; the TCGA weights expect raw log2(TPM+1)")
     if not wide_deep and not WEIGHTS.is_file():
         parser.error(f"missing {WEIGHTS}; run scripts/prepare_deepdep_weights.py first")
 
@@ -233,19 +164,10 @@ def main() -> None:
         model_id = "A1"
     else:
         model_id = "M1" if weighted else "M0"
-    embedding = args.gene_input == "embedding"
-    if embedding:
-        model_id = EMBEDDING_IDS[model_id]
-    random_encoder = args.encoder_init == "random"
-    if random_encoder:
-        model_id += "R"
     if wide_deep:
         model_id = WIDE_IDS[model_id]
-    default_stopping = args.patience == PATIENCE and args.select_on == "mse"
     results_dir = data.ROOT / "results"
     model_dir = results_dir / f"deepdep_{model_id.lower()}"
-    if not default_stopping:
-        model_dir /= f"patience{args.patience}_{args.select_on}"
     if weighted:
         model_dir /= f"weight{args.selective_weight}"
     output = args.output_dir or model_dir / f"seed{args.seed}"
@@ -279,12 +201,6 @@ def main() -> None:
 
     expression_train = expression.loc[train.index].to_numpy(dtype=np.float64)
     expression_validation = expression.loc[validation.index].to_numpy(dtype=np.float64)
-    if args.standardize_expression:  # training-line statistics only; constant columns become 0
-        center = expression_train.mean(axis=0)
-        scale = expression_train.std(axis=0)
-        scale[scale == 0] = 1
-        expression_train = (expression_train - center) / scale
-        expression_validation = (expression_validation - center) / scale
     if wide_deep:  # 50 whitened training PCs, and the frozen per-gene ridge on them
         summary = ExpressionSummary.fit(expression_train)
         expression_train = summary.transform(expression_train)
@@ -292,7 +208,7 @@ def main() -> None:
         wide_weight, wide_bias, wide_alphas = fit_wide(expression_train, train.to_numpy(dtype=np.float64))
     x_train = torch.as_tensor(expression_train.astype(np.float32), device=device)
     x_validation = torch.as_tensor(expression_validation.astype(np.float32), device=device)
-    if embedding or wide_deep:  # gene inputs are positions in the committed target order
+    if wide_deep:  # gene inputs are positions in the committed target order
         gene_features = torch.arange(len(fingerprints), device=device)
     else:
         gene_features = torch.as_tensor(fingerprints.to_numpy(dtype=np.float32), device=device)
@@ -307,7 +223,7 @@ def main() -> None:
 
     config = {
         "model": model_id, "seed": args.seed, "split_seed": data.DEFAULT_SEED,
-        "batch_size": BATCH_SIZE, "learning_rate": LEARNING_RATE, "patience": args.patience,
+        "batch_size": BATCH_SIZE, "learning_rate": LEARNING_RATE, "patience": PATIENCE,
         "input_hashes": {
             str(path.relative_to(data.ROOT)): sha256(path) for path in (
                 WEIGHTS, data.ROOT / "splits" / f"split_seed{data.DEFAULT_SEED}.csv",
@@ -319,23 +235,9 @@ def main() -> None:
         },
         "code_hashes": code_hashes(data.ROOT, [
             "scripts/train_deepdep.py", "src/depsel/deepdep.py", "src/depsel/data.py", "src/depsel/evaluation.py",
-            *(["src/depsel/deepdep_embedding.py"] if embedding else []),
             *(["src/depsel/deepdep_wide.py"] if wide_deep else []),
         ]),
     }
-    # Added only when not the default, so locked M0/M1/A1 configurations are unchanged.
-    if embedding:
-        config["gene_input"] = "embedding"
-    if random_encoder:
-        config["encoder_init"] = "random"
-    if args.standardize_expression:
-        config["standardize_expression"] = "training-line mean and SD"
-    if args.output_init != "he":
-        config["output_init"] = args.output_init
-    if args.bottleneck_activation != "relu":
-        config["bottleneck_activation"] = args.bottleneck_activation
-    if args.select_on != "mse":
-        config["select_on"] = args.select_on
     if weighted:
         config["selective_weight"] = args.selective_weight
         config["selective_targets"] = len(selective_targets)
@@ -348,17 +250,11 @@ def main() -> None:
             str(alpha): int(count) for alpha, count in zip(*np.unique(wide_alphas, return_counts=True))}}
         model = WideDeepDEP(torch.as_tensor(fingerprints.to_numpy(dtype=np.float32)), wide_weight, wide_bias)
     else:
-        model = EmbeddingDeepDEP(WEIGHTS, len(fingerprints)) if embedding else ExpressionDeepDEP(WEIGHTS)
-    if random_encoder:  # drawn after the other layers, so they keep the same start as the TCGA runs
-        randomize_expression_encoder(model)
-    if args.output_init == "mean":
-        start_output_at_mean(model, float(train_effect[observed].mean()))
-    if args.bottleneck_activation == "leaky":
-        use_leaky_bottleneck(model)
+        model = ExpressionDeepDEP(WEIGHTS)
     model = model.to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE, betas=(0.9, 0.999), eps=1e-8)
     history = []
-    best_epoch, best_score, best_model = 0, float("inf"), None
+    best_epoch, best_mse, best_model = 0, float("inf"), None
     if args.resume:
         state = torch.load(latest, map_location="cpu", weights_only=True)
         if not checkpoint_matches(state["config"], config):
@@ -368,7 +264,7 @@ def main() -> None:
         model.load_state_dict(state["model"])
         optimizer.load_state_dict(state["optimizer"])
         history, best_epoch = state["history"], state["best_epoch"]
-        best_score = selection_score(history[best_epoch - 1]["validation"], args.select_on)
+        best_mse = history[best_epoch - 1]["validation"]["masked_mse"]
         best_model = state["best_model"]
         del state
         print(f"Resuming from epoch {len(history)}, best epoch {best_epoch}", flush=True)
@@ -383,14 +279,10 @@ def main() -> None:
                                        validation, probabilities, selective_targets)
         print(f"Wide part alone (epoch 0): validation AP {start['mean_per_line_ap']:.4f}, "
               f"MSE {start['masked_mse']:.5f}", flush=True)
-    settings = ("50 training PCs, frozen per-gene ridge" if wide_deep else
-                f"{args.gene_input} gene input, {args.encoder_init} encoder, standardized expression "
-                f"{args.standardize_expression}, output init {args.output_init}, bottleneck {args.bottleneck_activation}")
-    print(f"Training {model_id} ({args.architecture}: {settings}) on {device_name}: {len(observed):,} measured "
-          f"pairs per epoch, target weight {args.selective_weight}×, patience {args.patience} on validation "
-          f"{args.select_on}", flush=True)
+    print(f"Training {model_id} ({args.architecture}) on {device_name}: {len(observed):,} measured pairs per epoch, "
+          f"target weight {args.selective_weight}×", flush=True)
     for epoch in range(len(history) + 1, args.max_epochs + 1):
-        if len(history) - best_epoch >= args.patience:
+        if len(history) - best_epoch >= PATIENCE:
             break
         print(f"Epoch {epoch}/{args.max_epochs}", flush=True)
         started = perf_counter()
@@ -398,22 +290,19 @@ def main() -> None:
                                 gene_weights)
         predictions = predict_validation(model, x_validation, gene_features, validation)
         metrics = validation_metrics(predictions, validation, probabilities, selective_targets)
-        active = None if wide_deep else active_bottleneck_units(model, x_train)
         history.append({
-            "epoch": epoch, train_metric: train_mse, "validation": metrics, "active_bottleneck_units": active,
+            "epoch": epoch, train_metric: train_mse, "validation": metrics,
             "seconds": perf_counter() - started, "device": device_name,
         })
-        if selection_score(metrics, args.select_on) < best_score:
-            best_epoch, best_score = epoch, selection_score(metrics, args.select_on)
+        if metrics["masked_mse"] < best_mse:
+            best_epoch, best_mse = epoch, metrics["masked_mse"]
             best_model = {name: tensor.detach().to("cpu", copy=True) for name, tensor in model.state_dict().items()}
         save_checkpoint({
             "config": config, "history": history, "best_epoch": best_epoch, "best_model": best_model,
             "model": model.state_dict(), "optimizer": optimizer.state_dict(),
         }, latest)
         print(f"  {train_metric} {train_mse:.5f}, validation MSE {metrics['masked_mse']:.5f}, "
-              f"validation AP {metrics['mean_per_line_ap']:.4f}, "
-              f"{'' if active is None else f'active bottleneck units {active}/50, '}"
-              f"best epoch {best_epoch}", flush=True)
+              f"validation AP {metrics['mean_per_line_ap']:.4f}, best epoch {best_epoch}", flush=True)
 
     model.load_state_dict(best_model)
     predictions = predict_validation(model, x_validation, gene_features, validation)
@@ -421,13 +310,11 @@ def main() -> None:
     best_state = {"config": config, "epoch": best_epoch, "model": best_model}
     if wide_deep:  # needed to apply the checkpoint to new lines
         best_state["expression_summary"] = summary.state()
-    if args.standardize_expression:  # needed to apply the checkpoint to new lines
-        best_state["expression_scaling"] = {"center": torch.from_numpy(center), "scale": torch.from_numpy(scale)}
     save_checkpoint(best_state, output / "best.pt")
     report = {
         "config": config, "split": "validation", "max_epochs": args.max_epochs,
         "best_epoch": best_epoch, "epochs_completed": len(history),
-        "stopped_early": len(history) - best_epoch >= args.patience,
+        "stopped_early": len(history) - best_epoch >= PATIENCE,
         "training_lines": len(train), "validation_lines": len(validation), "target_genes": train.shape[1],
         "pairs_per_epoch": int(observed.size), "missing_pairs_excluded": int(train_effect.size - observed.size),
         "validation": validation_metrics(predictions, validation, probabilities, selective_targets),

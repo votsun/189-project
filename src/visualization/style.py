@@ -31,6 +31,14 @@ MODELS = {
     "A1": "Random-gene control (2×)",
 }
 MODEL_COLORS = dict(zip(MODELS, CATEGORICAL))
+# Post hoc wide-and-deep models (docs/deepdep_paper_issues.md §8), reported alongside the locked models.
+POST_HOC_MODELS = {
+    "B0": MODELS["B0"], "B0-L": MODELS["B0-L"], "B1": MODELS["B1"],
+    "M0": MODELS["M0"] + ", locked", "M1": MODELS["M1"] + ", locked",
+    "W0": "Wide-and-deep Exp-DeepDEP (standard)",
+    "W1": "Selectivity-aware wide-and-deep (10×)",
+    "WA1": "Wide-and-deep random-gene control (10×)",
+}
 
 # Metric key -> (display name, higher is better)
 METRICS = {

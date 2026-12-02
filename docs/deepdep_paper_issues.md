@@ -2,6 +2,14 @@
 
 Post hoc analysis (protocol §11), written after the locked test results. It explains why Exp-DeepDEP (M0, M1) did not beat a per-gene mean while Elastic Net (B1) did, and how the original paper could report the opposite. Unless marked as test results, every number here comes from training or validation data.
 
+**Code and results for §§2–8.** The final, maintained pipeline is the locked evaluation plus the wide-and-deep pipeline in §8 (`scripts/run_wide_deep_pipeline.py`, `scripts/evaluate_wide_deep.py`). The exploratory runs below were removed from the working tree afterwards:
+- the learned-embedding and random-encoder runs (E0, E0R) and the stabilizer options (§§2, 3, 6, 7);
+- the stabilized fingerprint runs (M0R, §7);
+- the first 15-epoch wide-and-deep trial (§8, "Result");
+- the validation comparisons from `scripts/compare_validation.py`.
+
+Their code, trainer options and result files remain at commit `2175eae`, which is also the commit that locked the wide-and-deep test evaluation. Paths below marked "at `2175eae`" refer to that commit.
+
 **Paper:** Chiu et al., "Predicting and characterizing a cancer dependency map of tumors with deep learning," *Sci. Adv.* 2021, 7:eabh1275. Read from the open-access copy, <https://pmc.ncbi.nlm.nih.gov/articles/PMC8378822/>. Quotes are verbatim from the article. Items marked *(summary)* come from a machine summary of the later sections and the methods, not checked word for word. The supplementary figures and tables were not read.
 
 ## Summary
@@ -45,7 +53,7 @@ On test, the collapsed checkpoints score AP 0.544–0.546, below B0 at 0.547. Le
 
 ## 3. Why it collapses
 
-During the first epoch of E0 (seed 189, locked optimizer and batch size, `scripts/diagnose_deepdep_collapse.py`):
+During the first epoch of E0 (seed 189, locked optimizer and batch size; `scripts/diagnose_deepdep_collapse.py` part 2 at `2175eae`):
 
 | Encoder | Active units at start | Batch losses early on | Active units over the first epoch (of ~7,100 batches) |
 | --- | --- | --- | --- |
@@ -86,7 +94,7 @@ All runs use E0R: a learned gene embedding and a randomly initialized encoder. E
 
 The first row predates the per-epoch unit log and was checked on its final checkpoint. The trainer's mean-start option zeros the final layer's weights and sets its bias to the mean training effect. LeakyReLU uses slope 0.01.
 
-Validation comparison of the LeakyReLU run (`results/validation_comparison/E0R_vs_M0.md`, 10,000 paired bootstrap resamples over 192 validation lines):
+Validation comparison of the LeakyReLU run (`results/validation_comparison/E0R_vs_M0.md` at `2175eae`, 10,000 paired bootstrap resamples over 192 validation lines):
 
 | Model | Validation AP | Selective per-gene r | E0R − model, AP [95% CI] |
 | --- | --- | --- | --- |
@@ -107,7 +115,7 @@ Validation comparison of the LeakyReLU run (`results/validation_comparison/E0R_v
 
 ## 7. Fingerprints vs learned embedding, both stabilized (validation, seeds 189–191)
 
-This is the representation test from protocol §11. Both arms use all three fixes from §6 (`--encoder-init random --standardize-expression --output-init mean --bottleneck-activation leaky`). They differ only in `--gene-input`. To fit a one-hour budget, the runs use 3 seeds and at most 15 epochs, with the locked early stopping (validation MSE, patience 3). Report: `results/validation_comparison/E0R_vs_M0R.md`, 10,000 paired bootstrap resamples over 192 validation lines.
+This is the representation test from protocol §11. Both arms use all three fixes from §6 (`--encoder-init random --standardize-expression --output-init mean --bottleneck-activation leaky`). They differ only in `--gene-input`. To fit a one-hour budget, the runs use 3 seeds and at most 15 epochs, with the locked early stopping (validation MSE, patience 3). Report: `results/validation_comparison/E0R_vs_M0R.md` at `2175eae`, 10,000 paired bootstrap resamples over 192 validation lines.
 
 | Model | Validation AP (seed SD) | MSE | Selective per-gene r | Best epochs |
 | --- | --- | --- | --- | --- |
@@ -162,7 +170,7 @@ The gap to Elastic Net is therefore about how much of the bottleneck the network
 
 **Cost.** Fitting the components and the wide part takes about 1 second. Training takes about 22 seconds per epoch on an Apple-silicon GPU (MPS), measured over 300 batches without saving anything.
 
-**Result** (validation, seeds 189–193, at most 15 epochs, locked early stopping; two runs at a time on the GPU, 18 minutes in total; `results/validation_comparison/W1_vs_W0.md`, 10,000 paired bootstrap resamples over 192 validation lines):
+**Result** (validation, seeds 189–193, at most 15 epochs, locked early stopping; two runs at a time on the GPU, 18 minutes in total; `results/validation_comparison/W1_vs_W0.md` at `2175eae`, 10,000 paired bootstrap resamples over 192 validation lines):
 
 | Model | Validation AP (seed SD) | MSE | Selective per-gene r | Best epochs |
 | --- | --- | --- | --- | --- |
@@ -213,32 +221,27 @@ The gap to Elastic Net is therefore about how much of the bottleneck the network
 
 ## Reproducing
 
+Current code (sections 1 and 8):
+
 ```bash
-pixi run --locked -e training python scripts/diagnose_deepdep_collapse.py --device mps   # sections 1 and 3
+pixi run --locked -e training python scripts/diagnose_deepdep_collapse.py                # section 1, published encoder
 pixi exec --spec h5py --spec numpy --spec pandas \
-    python scripts/diagnose_deepdep_collapse.py --authors-model-only                        # authors' model, section 1
-pixi run --locked -e training deepdep-train --gene-input embedding --seed 189 --device mps \
-    --max-epochs 12 --output-dir results/deepdep_e0/quick_seed189                           # E0, section 2
-pixi run --locked -e training deepdep-train --gene-input embedding --encoder-init random --seed 189 \
-    --device mps --max-epochs 12 --output-dir results/deepdep_e0r/quick_seed189              # E0R, sections 2 and 6
-pixi run --locked -e training deepdep-train --gene-input embedding --encoder-init random \
-    --standardize-expression --seed 189 --device mps --max-epochs 12 \
-    --output-dir results/deepdep_e0r/quick_std_seed189                                       # section 6, row 2
-pixi run --locked -e training deepdep-train --gene-input embedding --encoder-init random \
-    --standardize-expression --output-init mean --seed 189 --device mps --max-epochs 12 \
-    --output-dir results/deepdep_e0r/quick_std_mean_seed189                                  # section 6, row 3
-pixi run --locked -e training deepdep-train --gene-input embedding --encoder-init random \
-    --standardize-expression --output-init mean --bottleneck-activation leaky --seed 189 \
-    --device mps --max-epochs 12 --output-dir results/deepdep_e0r/quick_std_mean_leaky_seed189   # section 6, row 4
-pixi run --locked -e training compare-validation --challenger E0R --reference M0 \
-    --run E0R=results/deepdep_e0r/quick_std_mean_leaky_seed189 \
-    --run M0=results/final_evaluation_validation/M0_seed189_validation.parquet                 # section 6 comparison
-# section 7: for seed in 189 190 191 and gene input fingerprint (m0r) / embedding (e0r):
-pixi run --locked -e training deepdep-train --gene-input <fingerprint|embedding> --encoder-init random \
-    --standardize-expression --output-init mean --bottleneck-activation leaky --seed <seed> \
-    --device mps --max-epochs 15 --output-dir results/deepdep_<m0r|e0r>/stable_seed<seed>
-pixi run --locked -e training compare-validation --challenger E0R --reference M0R \
-    --run E0R=results/deepdep_e0r/stable_seed189 --run M0R=results/deepdep_m0r/stable_seed189 ...  # all three seeds
+    python scripts/diagnose_deepdep_collapse.py --authors-model-only                        # section 1, authors' model
+pixi run --locked -e training wide-deep-pipeline                                            # section 8, full pipeline
+pixi run --locked -e training wide-deep-evaluate validate                                   # section 8, needs the committed lock
 ```
 
-Both diagnostics need the capsule data (README step 6). On Apple-silicon GPUs, unit counts can differ by one or two between runs, because MPS is not bit-for-bit deterministic. The timing of the collapse is reproducible.
+The test evaluation in §8 has already been run once and refuses to run again.
+
+The exploratory runs (sections 2, 3, 6, 7 and the 15-epoch trial in 8) need the code at `2175eae`. Check it out in a separate worktree so the current tree is untouched:
+
+```bash
+git worktree add ../189-project-2175eae 2175eae && cd ../189-project-2175eae
+# the trainer options used are listed in the §6 table and the §7 text; for example, §6 row 4:
+pixi run --locked -e training deepdep-train --gene-input embedding --encoder-init random \
+    --standardize-expression --output-init mean --bottleneck-activation leaky --seed 189 \
+    --device mps --max-epochs 12 --output-dir results/deepdep_e0r/quick_std_mean_leaky_seed189
+pixi run --locked -e training python scripts/diagnose_deepdep_collapse.py --device mps     # section 3 traces
+```
+
+The worktree needs its own `data/` (gitignored) and, for DeepDEP runs, the TCGA encoder (README step 6). On Apple-silicon GPUs, unit counts can differ by one or two between runs, because MPS is not bit-for-bit deterministic. The timing of the collapse is reproducible.

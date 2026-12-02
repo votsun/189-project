@@ -9,10 +9,15 @@ Writes Markdown and CSV to results/tables/ and prints the Markdown:
 3. strata.{md,csv}        mean per-line AP per model within each stratum
                           (lineage, model type, growth pattern, NormLRT
                           quartile), with the M1 - M0 difference and CI
+4-5. wide_deep_{overall,comparisons}.{md,csv}
+                          post hoc wide-and-deep models (W0/W1/WA1) next to
+                          the locked models, and W1 minus each model, from
+                          results/wide_deep_evaluation/metrics.json if present
 
 and one figure, results/figures/ap_by_normlrt_quartile.png: mean per-line AP
-for each model within each training-NormLRT quartile of the selective targets
-(its table view is strata.csv).
+across training-NormLRT quartiles of the selective targets for Elastic Net, the
+published and improved (wide-and-deep) DeepDEP and the two mean baselines,
+labelled for a general biology audience (table view: ap_by_selectivity.csv).
 
 Usage:
     pixi run results-table
@@ -25,10 +30,11 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
-from style import (METRICS, MODEL_COLORS, MODELS, RESULTS, TEXT, TEXT_SECONDARY, apply_style,
-                   markdown_table)
+from style import (CATEGORICAL, METRICS, MODEL_COLORS, MODELS, NEUTRAL, POST_HOC_MODELS, RESULTS, SURFACE, TEXT,
+                   TEXT_SECONDARY, apply_style, markdown_table)
 
 STRATA = {
     "lineage": "Lineage",
@@ -50,9 +56,9 @@ def fmt_diff(entry: dict, digits: int = 4) -> str:
     return f"{d:+.{digits}f} [{ci[0]:+.{digits}f}, {ci[1]:+.{digits}f}]{star}"
 
 
-def overall_table(overall: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+def overall_table(overall: dict, models: dict = MODELS) -> tuple[pd.DataFrame, pd.DataFrame]:
     raw, shown = {}, {}
-    for model_id, name in MODELS.items():
+    for model_id, name in models.items():
         entry = overall["models"][model_id]
         metrics = entry["metrics"]
         raw[name] = {**{METRICS[k][0]: metrics[k] for k in METRICS}, "AP seed SD": entry["ap_seed_sd"],
@@ -61,18 +67,20 @@ def overall_table(overall: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
         for key, (label, _) in METRICS.items():
             row[label] = fmt(metrics[key], 4 if "MSE" in label or "MAE" in label else 3)
         if entry["ap_seed_sd"] is not None:
-            row[METRICS["mean_per_line_ap"][0]] += f" ± {entry['ap_seed_sd']:.3f}"
+            sd = entry["ap_seed_sd"]
+            row[METRICS["mean_per_line_ap"][0]] += f" ± {sd:.3f}" if sd >= 0.0005 else f" ± {sd:.4f}"
         shown[name] = row
     shown = pd.DataFrame(shown).T
     shown.columns = [f"{c} {'↑' if METRICS[k][1] else '↓'}" for k, c in zip(METRICS, shown.columns)]
     return shown, pd.DataFrame(raw).T
 
 
-def comparison_table(overall: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+def comparison_table(overall: dict, challenger: str = "M1", models: dict = MODELS) -> tuple[pd.DataFrame, pd.DataFrame]:
     shown, rows = {}, []
-    for comparison, by_metric in overall["comparisons"].items():
-        other = comparison.removeprefix("M1_minus_")
-        label = f"M1 − {other} ({MODELS[other]})"
+    order = {f"{challenger}_minus_{m}": i for i, m in enumerate(models)}
+    for comparison, by_metric in sorted(overall["comparisons"].items(), key=lambda item: order[item[0]]):
+        other = comparison.removeprefix(f"{challenger}_minus_")
+        label = f"{challenger} − {other} ({models[other]})"
         shown[label] = {METRICS[k][0]: fmt_diff(by_metric[k]) for k in METRICS}
         for k in METRICS:
             e = by_metric[k]
@@ -101,46 +109,136 @@ def strata_table(groups: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     return pd.DataFrame(shown), pd.DataFrame(rows)
 
 
-def quartile_figure(groups: dict, path: Path) -> None:
-    """Dot plot: AP per model across NormLRT quartiles (one line per model)."""
+# The quartile figure is written for readers who know the biology but not this repo's model IDs.
+STANDARD, EMPHASIS = "-", (0, (4, 2.5))  # line styles: standard loss, selectivity-aware loss
+AUDIENCE_LINES = [  # (source, model ID, label for the line end or None, colour, line style)
+    ("locked", "B1", "Elastic Net\n(linear model per gene)", MODEL_COLORS["B1"], STANDARD),
+    ("wide", "W0", "DeepDEP, improved\n(this project)", CATEGORICAL[0], STANDARD),
+    ("wide", "W1", None, CATEGORICAL[0], EMPHASIS),
+    ("locked", "B0-L", "Average for the\ncancer type", NEUTRAL, STANDARD),
+    ("locked", "M0", "DeepDEP,\nas published", MODEL_COLORS["M0"], STANDARD),
+    ("locked", "M1", None, MODEL_COLORS["M0"], EMPHASIS),
+    ("locked", "B0", "Average over\nall cell lines", NEUTRAL, (0, (1, 2.5))),
+]
+ROW_NAMES = {"B1": "Elastic Net", "W0": "DeepDEP improved, standard training",
+             "W1": "DeepDEP improved, emphasizing selective genes (10x)", "B0-L": "Average for the cancer type",
+             "M0": "DeepDEP as published, standard training",
+             "M1": "DeepDEP as published, emphasizing selective genes (2x)", "B0": "Average over all cell lines"}
+EFFECTS = [  # (source, comparison, label, colour) for the right panel
+    ("locked", "M1_minus_M0", "DeepDEP, as published (2×)", MODEL_COLORS["M0"]),
+    ("wide", "W1_minus_W0", "DeepDEP, improved (10×)", CATEGORICAL[0]),
+]
+
+
+def spread_labels(values: list[float], gap: float) -> list[float]:
+    """Nudge label heights apart by at least `gap`, keeping their order."""
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    placed = list(values)
+    for prev, cur in zip(order, order[1:]):
+        placed[cur] = max(placed[cur], placed[prev] + gap)
+    return placed
+
+
+def quartile_figure(groups: dict, wide_groups: dict | None, path: Path, table: Path) -> None:
+    """Left: AP across selectivity quartiles. Right: what emphasizing selective genes changes."""
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
 
     apply_style()
-    quartiles = groups["selective_normlrt_quartile"]
-    labels = list(quartiles)
-    fig, ax = plt.subplots(figsize=(8, 5))
-    x = range(len(labels))
-    for model_id, name in MODELS.items():
-        ap = [quartiles[q]["models"][model_id]["metrics"]["mean_per_line_ap"] for q in labels]
-        ax.plot(x, ap, color=MODEL_COLORS[model_id], marker="o", markersize=7, markeredgecolor="white",
-                markeredgewidth=2, label=f"{model_id}  {name}")
-        if model_id in ("B1", "B0-L", "B0"):
-            ax.annotate(model_id, (len(labels) - 1, ap[-1]), xytext=(10, 0), textcoords="offset points",
-                        va="center", fontsize=9, color=TEXT)
-    ax.annotate("M0 / M1 / A1", (len(labels) - 1, quartiles[labels[-1]]["models"]["M1"]["metrics"]
-                ["mean_per_line_ap"]), xytext=(10, 4), textcoords="offset points", va="center", fontsize=9,
-                color=TEXT)
-    ax.set_xticks(list(x), [f"{q}\n({quartiles[q]['selective_genes']} genes)" for q in labels])
-    ax.set_xlim(-0.3, len(labels) - 0.3)
-    ax.set_xlabel("Selective targets grouped by training NormLRT (Q4 = most skewed)")
-    ax.set_ylabel("Mean per-line AP (test)")
-    ax.set_title("Elastic Net's lead grows with selectivity")
+    sources = {"locked": groups["selective_normlrt_quartile"]}
+    if wide_groups is not None:
+        sources["wide"] = wide_groups["selective_normlrt_quartile"]
+    lines = [line for line in AUDIENCE_LINES if line[0] in sources]
+    quartiles = list(sources["locked"])
+    genes = [sources["locked"][q]["selective_genes"] for q in quartiles]
+    x = list(range(len(quartiles)))
+    ticks = [f"{q}\n{n} genes" for q, n in zip(quartiles, genes, strict=True)]
+    fig, (ax, right) = plt.subplots(1, 2, figsize=(13, 5.6), gridspec_kw={"width_ratios": [1.65, 1], "wspace": 0.42})
+
+    rows, label_ends = {}, []
+    for source, model_id, label, colour, style in lines:
+        ap = [sources[source][q]["models"][model_id]["metrics"]["mean_per_line_ap"] for q in quartiles]
+        rows[ROW_NAMES[model_id]] = ap
+        emphasis = style == EMPHASIS
+        ax.plot(x, ap, color=colour, linestyle=style, linewidth=2, marker="o" if not emphasis else "D",
+                markersize=8 if not emphasis else 5, markeredgecolor=SURFACE, markeredgewidth=1.5,
+                zorder=4 if emphasis else (3 if colour != NEUTRAL else 2))
+        if label is not None:
+            label_ends.append((label, ap[-1]))
+    for (label, end), y in zip(label_ends, spread_labels([e for _, e in label_ends], 0.022), strict=True):
+        ax.annotate(label, (x[-1], end), xytext=(x[-1] + 0.12, y), textcoords="data", va="center", fontsize=9,
+                    color=TEXT, linespacing=1.0)
+    ax.set_xticks(x, ticks)
     ax.grid(axis="x", visible=False)
-    ax.legend(loc="lower left", fontsize=8)
-    fig.text(0.01, -0.03, "Each point averages AP over 192 test lines, ranking only that quartile's genes; DeepDEP "
-             "models are means over 5 seeds. Table view: results/tables/strata.csv.", color=TEXT_SECONDARY,
-             fontsize=8)
+    ax.set_xlim(-0.25, len(x) - 1 + 0.95)
+    ax.spines["bottom"].set_bounds(0, len(x) - 1)
+    ax.set_xlabel("Selective dependency genes in four equal groups,\nfrom least selective (Q1) to most selective (Q4)",
+                  linespacing=1.4)
+    ax.set_ylabel("Ranking accuracy (average precision)")
+    ax.set_title("A simple linear model predicts selective dependencies best,\n"
+                 "and its lead grows as genes become more selective", fontsize=11.5)
+    key = [Line2D([], [], color=TEXT_SECONDARY, linestyle=STANDARD, marker="o", markersize=6, markeredgecolor=SURFACE),
+           Line2D([], [], color=TEXT_SECONDARY, linestyle=EMPHASIS, marker="D", markersize=4.5,
+                  markeredgecolor=SURFACE)]
+    ax.legend(key, ["standard training", "trained to emphasize selective genes"], loc="lower left", fontsize=8.5,
+              handlelength=3, title="DeepDEP lines", title_fontsize=8.5, alignment="left")
+
+    effects = [effect for effect in EFFECTS if effect[0] in sources]
+    offsets = np.linspace(-0.09, 0.09, len(effects))
+    right.axhline(0, color=TEXT_SECONDARY, linewidth=1, zorder=1)
+    effect_rows = {}
+    for (source, comparison, label, colour), offset in zip(effects, offsets, strict=True):
+        entries = [sources[source][q]["comparisons"][comparison]["mean_per_line_ap"] for q in quartiles]
+        diff = np.array([e["difference"] for e in entries])
+        low, high = np.array([e["ci95"][0] for e in entries]), np.array([e["ci95"][1] for e in entries])
+        right.errorbar(np.array(x) + offset, diff, yerr=[diff - low, high - diff], color=colour, marker="o",
+                       markersize=7, markeredgecolor=SURFACE, markeredgewidth=1.5, linewidth=0, elinewidth=2,
+                       capsize=0, zorder=3)
+        right.annotate(label, (x[-1] + offset, diff[-1]), xytext=(12, 0), textcoords="offset points", va="center",
+                       fontsize=9, color=TEXT)
+        effect_rows[f"{label}: difference"] = diff
+        effect_rows[f"{label}: 95% CI low"] = low
+        effect_rows[f"{label}: 95% CI high"] = high
+    right.set_xticks(x, quartiles)
+    right.grid(axis="x", visible=False)
+    right.set_xlim(-0.35, len(x) - 1 + 1.6)
+    right.spines["bottom"].set_bounds(0, len(x) - 1)
+    right.set_xlabel("Same gene groups (least to most selective)")
+    right.set_ylabel("Change in ranking accuracy\n(emphasizing selective genes − standard)")
+    right.set_title("Emphasizing selective genes during training\nchanges accuracy by less than 0.01", fontsize=11.5)
+    if "wide" in sources:  # scale reference: Elastic Net's lead over the improved DeepDEP in the top quartile
+        top = sources["wide"][quartiles[-1]]["models"]
+        lead = top["B1"]["metrics"]["mean_per_line_ap"] - top["W0"]["metrics"]["mean_per_line_ap"]
+        right.text(0.5, -0.2, f"For scale: in {quartiles[-1]}, Elastic Net leads the improved DeepDEP by {lead:.3f}",
+                   transform=right.transAxes, ha="center", va="top", fontsize=8.5, color=TEXT_SECONDARY)
+    right.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:+.3f}" if v else "0"))
+
+    fig.text(0.01, -0.17,
+             "For each of 192 held-out cancer cell lines, each model ranks the selective genes by predicted dependency. "
+             "Average precision is high when the genes the line truly depends on\n"
+             "(DepMap probability > 0.5) come first; each point averages it over all 192 lines. Selective = dependency "
+             "concentrated in a subset of cell lines, measured on training lines only (NormLRT).\n"
+             "DeepDEP values are averages over 5 training runs; the improved DeepDEP's two lines overlap almost exactly. "
+             "Right: bars are 95% bootstrap intervals over cell lines; the emphasis was 2× weight\n"
+             "on selective genes for the published model and 10× (chosen on validation) for the improved one. "
+             "Tables: results/tables/ap_by_selectivity.csv.",
+             color=TEXT_SECONDARY, fontsize=7.5, linespacing=1.45)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)
     plt.close(fig)
+    frame = pd.DataFrame({**rows, **effect_rows}, index=quartiles).T
+    frame.columns = [f"{q} ({n} genes)" for q, n in zip(quartiles, genes, strict=True)]
+    frame.round(4).to_csv(table, index_label="series")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--metrics", type=Path, default=RESULTS / "metrics.json")
+    parser.add_argument("--wide-deep", type=Path, default=RESULTS / "wide_deep_evaluation" / "metrics.json",
+                        help="post hoc wide-and-deep test metrics, added as Tables 4-5 if present")
     parser.add_argument("--out-dir", type=Path, default=RESULTS / "tables")
     parser.add_argument("--figure", type=Path, default=RESULTS / "figures" / "ap_by_normlrt_quartile.png")
     args = parser.parse_args()
@@ -179,13 +277,33 @@ def main() -> None:
                      "Columns B0…A1 are model IDs (see Table 1 order). Strata with fewer than 5 test lines "
                      "are not reported. Stratified results are exploratory."))
 
+    names = ["overall", "comparisons", "strata"]
+    w = json.loads(args.wide_deep.read_text()) if args.wide_deep.is_file() else None
+    if w is not None:
+        wide = w["groups"]["overall"]
+        shown, raw = overall_table(wide, POST_HOC_MODELS)
+        raw.to_csv(args.out_dir / "wide_deep_overall.csv", index_label="model")
+        sections.append(("Table 4. Post hoc: wide-and-deep Exp-DeepDEP on the test split",
+                         markdown_table(shown, "Model"),
+                         f"Post hoc, reported alongside Tables 1–3: designed after the locked evaluation was opened "
+                         f"(docs/deepdep_paper_issues.md §8). Lock committed in {w['evaluation_commit'][:7]} before "
+                         f"the test split was scored; selective weight {w['chosen_weight']}× chosen on validation. "
+                         f"W rows are means over seeds {w['seeds'][0]}–{w['seeds'][-1]}; the other rows are the "
+                         "locked predictions, rescored with the same bootstrap."))
+        shown, raw = comparison_table(wide, "W1", POST_HOC_MODELS)
+        raw.to_csv(args.out_dir / "wide_deep_comparisons.csv", index=False)
+        sections.append(("Table 5. Post hoc: selectivity-aware wide-and-deep (W1) minus each model: difference [95% CI]",
+                         markdown_table(shown, "Comparison"),
+                         f"Primary post hoc comparison: {w['primary']}. W1 − WA1 tests whether any gain is specific "
+                         "to selective genes. * = 95% CI excludes 0."))
+        names += ["wide_deep_overall", "wide_deep_comparisons"]
+
     text = f"# Final test results\n\n{header}\n\n" + "\n\n".join(
         f"## {title}\n\n{table}\n\n{note}" for title, table, note in sections) + "\n"
-    names = ["overall", "comparisons", "strata"]
     for name, (title, table, note) in zip(names, sections):
         (args.out_dir / f"{name}.md").write_text(f"## {title}\n\n{table}\n\n{note}\n")
     (args.out_dir / "results_tables.md").write_text(text)
-    quartile_figure(m["groups"], args.figure)
+    quartile_figure(m["groups"], None if w is None else w["groups"], args.figure, args.out_dir / "ap_by_selectivity.csv")
     print(text)
     print(f"Wrote Markdown and CSV tables to {args.out_dir} and the figure to {args.figure}")
 

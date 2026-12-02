@@ -154,3 +154,19 @@ The stopping rule is a separate factor, set with `--patience` (default 3) and `-
 3. Selectivity weighting with a learned embedding: E1 vs E0, with EA1 as the control.
 
 **Test split.** The test split may be scored for these variants only if both partners agree beforehand, after the configuration is committed. Such a result is reported as post hoc and exploratory, next to the locked primary result, never in place of it. The evaluation lock (`docs/final_evaluation.json`, `scripts/evaluate_final.py`) and the code it hashes, including `src/depsel/deepdep.py`, are not modified.
+
+**Cleanup after the wide-and-deep test.** The wide-and-deep test evaluation was the last post hoc analysis. Afterwards, the exploratory code was removed from the working tree:
+- the `--gene-input`, `--encoder-init`, `--standardize-expression`, `--output-init`, `--bottleneck-activation`, `--patience` and `--select-on` trainer options;
+- `src/depsel/deepdep_embedding.py`;
+- `scripts/compare_validation.py`;
+- the first-epoch traces in `scripts/diagnose_deepdep_collapse.py`;
+- the E0, E0R, M0R and 15-epoch wide-and-deep result folders.
+
+Steps 2 and 3 of the order above (the stopping-rule runs, and E1/EA1) were never run. Everything above stays reproducible from commit `2175eae`.
+
+`scripts/train_deepdep.py` is one of the files hashed by `docs/wide_deep_evaluation.json`, so its current hash no longer matches that lock. The lock and its checkpoints refer to the trainer at `2175eae`. The cleanup only removed options; the locked DeepDEP path keeps the configuration the locked checkpoints record. The wide-and-deep path was checked against the `2175eae` trainer by training one CPU epoch of W1 (`--architecture wide-deep --selective-weight 10 --seed 189 --device cpu --max-epochs 1`) with each. The trained weights, the expression summary and the validation predictions were bit-for-bit identical. The only config difference was the recorded trainer hash.
+
+**Why selectivity weighting barely helps** (`pixi run -e training selectivity-hypotheses`, `results/tables/selectivity_hypotheses.md`; validation only). Selective targets already carry 55%, 75% and 86% of the loss at 2×, 5× and 10× gene weight. The checks use a per-gene ridge on DeepDEP's expression input (validation AP 0.612).
+- **H2, number of lines.** Refitting on 25%, 50%, 75% and 100% of training lines gave AP 0.580, 0.597, 0.606 and 0.612. That is about +0.015 per doubling, still rising but slowing. More lines would help modestly.
+- **H3, weighting the dependent lines.** Giving each gene's dependent training lines (probability > 0.5) 2×, 5× or 10× weight lowered AP: 0.609, 0.599 and 0.586. Rejected in this form.
+- **H4, genotype-defined dependencies.** On the most selective quartile, 14 hand-curated genotype-defined dependencies were predicted better from expression than the other 294 genes: median Elastic Net per-gene r 0.49 vs 0.37, Mann-Whitney p = 0.026. Rejected: expression often reflects the genotype. HRAS (r 0.11) and NRAS (0.29) are exceptions.

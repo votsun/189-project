@@ -3,24 +3,22 @@
 1. Active units in the TCGA-pretrained expression encoder on TCGA tumours,
    DeepDEP's 2018 CCLE lines (both from the Code Ocean capsule) and our
    training lines.
-2. Active units, and the batch loss, during the first training epoch of E0
-   from the TCGA encoder and from a He-uniform random encoder (seed 189,
-   the locked optimizer and batch size).
-3. Optionally, with --authors-model, the same count for the authors' trained
+2. Optionally, with --authors-model-only, the same count for the authors' trained
    Exp-DeepDEP (capsule model_exp_paper.h5). This needs h5py, which is not in
    the pixi environments:
        pixi exec --spec h5py --spec numpy --spec pandas \\
            python scripts/diagnose_deepdep_collapse.py --authors-model-only
 
-A unit is "active" if it is nonzero for at least one input sample.
+A unit is "active" if it is nonzero for at least one input sample. The
+first-epoch traces of the exploratory embedding models (§3 of that document)
+used code removed in the cleanup; they are reproducible at commit 2175eae.
 
-    pixi run --locked -e training python scripts/diagnose_deepdep_collapse.py [--device mps]
+    pixi run --locked -e training python scripts/diagnose_deepdep_collapse.py
 """
 
 from __future__ import annotations
 
 import argparse
-import runpy
 from pathlib import Path
 
 import numpy as np
@@ -28,7 +26,6 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 CAPSULE = ROOT / "capsule-7914207" / "data"
-TRACE_BATCHES = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 4000)
 
 
 def authors_model() -> None:
@@ -48,7 +45,6 @@ def authors_model() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--device", default="mps")
     parser.add_argument("--authors-model-only", action="store_true")
     args = parser.parse_args()
     if args.authors_model_only:
@@ -56,15 +52,11 @@ def main() -> None:
         return
 
     import torch
-    from torch.nn.functional import mse_loss
 
     from depsel import data
     from depsel.deepdep import ExpressionDeepDEP
-    from depsel.deepdep_embedding import EmbeddingDeepDEP
 
-    trainer = runpy.run_path(str(ROOT / "scripts" / "train_deepdep.py"))
-    weights = trainer["WEIGHTS"]
-    device = torch.device(args.device)
+    weights = ROOT / "data" / "external" / "deepdep_tcga_expression_encoder.npz"
     split = data.load_split()
     expression = data.load_expression("deepdep")
 
@@ -83,38 +75,6 @@ def main() -> None:
         with torch.no_grad():
             z = pretrained.expression_encoder(torch.from_numpy(x)).numpy()
         print(f"   {name:42s} n={len(x):5d}: {int((z > 0).any(0).sum())}/50 units active")
-
-    print("2. Active units during the first epoch of E0 (seed 189)")
-    train = data.subset(data.load_gene_effect(), split, "train")
-    x = torch.tensor(expression.loc[train.index].to_numpy(np.float32), device=device)
-    effect = train.to_numpy(np.float32).ravel()
-    observed = np.flatnonzero(~np.isnan(effect))
-    y = torch.tensor(effect, device=device)
-    n_genes = train.shape[1]
-    for init in ("tcga", "random"):
-        torch.manual_seed(189)
-        model = EmbeddingDeepDEP(weights, n_genes)
-        if init == "random":
-            trainer["randomize_expression_encoder"](model)
-        model = model.to(device)
-        optimizer = torch.optim.Adam(model.parameters(), lr=trainer["LEARNING_RATE"])
-
-        def active() -> int:
-            with torch.no_grad():
-                return int((model.expression_encoder(x) > 0).any(0).sum())
-
-        trace = [f"start {active()}"]
-        batches = torch.as_tensor(np.random.default_rng([189, 1]).permutation(observed), device=device)
-        for i, pairs in enumerate(batches.split(trainer["BATCH_SIZE"]), 1):
-            lines, genes = pairs // n_genes, pairs % n_genes
-            optimizer.zero_grad(set_to_none=True)
-            loss = mse_loss(model(x[lines], genes), y[pairs])
-            loss.backward()
-            optimizer.step()
-            if i in TRACE_BATCHES:
-                trace.append(f"b{i} {active()} (loss {loss.item():.3g})")
-        trace.append(f"end of epoch ({i} batches) {active()}")
-        print(f"   {init:6s} encoder: " + ", ".join(trace))
 
 
 if __name__ == "__main__":

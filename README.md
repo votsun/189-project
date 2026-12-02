@@ -59,15 +59,17 @@ Add `--selective-weight 2` to train the selectivity-weighted model with the same
 
 Add `--random-gene-control` alongside `--selective-weight 2` to fit A1. It applies the same weight to a fixed random set of 1,547 targets and scores validation on the original selective set. Its results go to `results/deepdep_a1/weight2/seed189/`.
 
-**Post hoc learned-embedding variants (protocol §11, validation only).** Add `--gene-input embedding` to replace the CGP fingerprint encoder with a learned per-gene embedding. This trains E0, or E1/EA1 when combined with the flags above. `--patience N` and `--select-on ap` change the stopping rule, and non-default stopping settings get their own folder, for example `results/deepdep_e0/patience10_ap/seed189/`. One epoch takes about 25 seconds on an Apple-silicon GPU (`--device mps`). To compare runs on validation, with B0, B0-L and, if its saved model is present, B1 for context:
+**Post hoc wide-and-deep variant** ([`docs/deepdep_paper_issues.md`](docs/deepdep_paper_issues.md) §8). `--architecture wide-deep` replaces DeepDEP's TCGA expression encoder with a frozen per-gene ridge regression on 50 training principal components of expression, and keeps DeepDEP's fingerprint encoder and predictor to learn the remainder. It trains W0, or W1/WA1 with the weighting flags, and needs no TCGA encoder file. Run the full pipeline (weight sweep at 2×, 5× and 10× on seed 189, then W0, W1 and WA1 × seeds 189–193; about 35–45 minutes on an Apple-silicon GPU) with:
 
 ```bash
-pixi run --locked -e training compare-validation --challenger E0 --reference M0 \
-    --run E0=results/deepdep_e0/seed189 \
-    --run M0=results/final_evaluation_validation/M0_seed189_validation.parquet
+pixi run --locked -e training wide-deep-pipeline                        # results/wide_deep/
+pixi run --locked -e training wide-deep-evaluate freeze --reporting alongside
+pixi run --locked -e training wide-deep-evaluate validate               # dry run on validation
+git add docs/wide_deep_evaluation.json && git commit                    # lock before the test split
+pixi run --locked -e training wide-deep-evaluate test                   # once; results/wide_deep_evaluation/
 ```
 
-A `--run` path can be a trainer output folder or one of the locked prediction files in `results/final_evaluation_validation/`. Add `--encoder-init random` to start the expression encoder from He-uniform random weights instead of the TCGA weights. Its IDs get an `R` suffix, for example E0R. With it, `--standardize-expression`, `--output-init mean` and `--bottleneck-activation leaky` stabilize training. Only the last one stopped the bottleneck from dying, and the stabilized runs use all three. Each epoch's log reports the active bottleneck units. `--architecture wide-deep` trains the wide-and-deep variant (W0, or W1/WA1 with the weighting flags; `docs/deepdep_paper_issues.md` §8). It needs no TCGA encoder file. The full wide-and-deep pipeline (weight sweep, then W0, W1 and WA1 × 5 seeds, about 35–45 minutes on an Apple-silicon GPU) is `pixi run --locked -e training wide-deep-pipeline`. `wide-deep-evaluate freeze --reporting alongside|replace`, then `validate`, then commit `docs/wide_deep_evaluation.json`, then `test` scores it once on the test split. That evaluation is post hoc and writes only to `results/wide_deep_evaluation/`. Why DeepDEP's bottleneck switches off and its predictions stop varying across lines is covered in [`docs/deepdep_paper_issues.md`](docs/deepdep_paper_issues.md), reproducible with `scripts/diagnose_deepdep_collapse.py`. Repeat `--run` once per seed. Runs whose predictions are identical for every line are flagged. The report goes to `results/validation_comparison/`. Checkpoints (`*.pt`) are gitignored. Everything else under `results/` is committed.
+The test evaluation is post hoc, reported alongside the locked results, and never modifies `results/final_evaluation/`. Why the locked DeepDEP's bottleneck switches off and its predictions stop varying across lines is covered in the same document; `scripts/diagnose_deepdep_collapse.py` reproduces the checks on the published encoder. The exploratory runs that led to the wide-and-deep design (learned gene embeddings, random encoders and bottleneck stabilizers, and the first 15-epoch wide-and-deep trial) were removed in the cleanup. Their code and results remain at commit `2175eae`. Checkpoints (`*.pt`) are gitignored. Everything else under `results/` is committed.
 
 Run `pixi run --locked -e training elastic-net` for the Elastic Net baseline. It tunes each target on the validation split and saves the fitted models, settings, validation predictions and metrics under `results/elastic_net/`.
 
@@ -133,8 +135,9 @@ pixi installs Python and R, with all packages, from conda-forge. Run commands wi
 │   ├── export_prep4deepdep.R              # converts DeepDEP's .RData references to text
 │   ├── validate_normlrt.py                # pixi run validate-normlrt
 │   ├── prepare_deepdep_weights.py         # TCGA encoder pickle -> data/external/*.npz (step 6)
-│   ├── train_deepdep.py                   # pixi run -e training deepdep-train (M0/M1/A1, E0/E1/EA1)
-│   ├── compare_validation.py              # pixi run -e training compare-validation (post hoc)
+│   ├── train_deepdep.py                   # pixi run -e training deepdep-train (M0/M1/A1, W0/W1/WA1)
+│   ├── run_wide_deep_pipeline.py          # pixi run -e training wide-deep-pipeline (post hoc)
+│   ├── evaluate_wide_deep.py              # pixi run -e training wide-deep-evaluate (post hoc)
 │   ├── diagnose_deepdep_collapse.py       # bottleneck activity checks (post hoc)
 │   └── normlrt_reference.R                # DepMap portal NormLRT in R (validation only)
 ├── model_inputs/                          # 4,100 target genes, CGP fingerprints, DeepDEP expression gene list
@@ -150,7 +153,7 @@ pixi installs Python and R, with all packages, from conda-forge. Run commands wi
 │   │   ├── selectivity.py                 # training-only selectivity table and gene selection
 │   │   ├── splits.py                      # patient-grouped, lineage-stratified split
 │   │   ├── deepdep.py                     # Exp-DeepDEP (locked; hashed by the final evaluation)
-│   │   ├── deepdep_embedding.py           # post hoc variant with a learned gene embedding
+│   │   ├── deepdep_wide.py                # post hoc wide-and-deep Exp-DeepDEP
 │   │   └── provenance.py                  # file hashes, git and package versions for output records
 │   └── visualization/                     # results tables, EDA figures, hypothesis checks
 ├── tests/                                 # unit tests (pixi run test)
