@@ -50,6 +50,7 @@ pytorch = ">=2.10,<3"
 
 [tool.pixi.feature.training.tasks]
 deepdep-pilot = "python scripts/run_deepdep_pilot.py"
+deepdep-train = "python scripts/train_deepdep.py"
 
 [tool.pixi.environments]
 training = ["training"]
