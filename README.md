@@ -33,6 +33,15 @@ Models then load all data through `depsel.data` (see `docs/model_inputs.md`).
 
 Run `pixi run python scripts/run_mean_baselines.py` to fit the gene and lineage means on the training split. Validation predictions and metrics go to `data/results/mean_baselines/`.
 
+To run the DeepDEP pilot, first [prepare the TCGA encoder weights](docs/model_inputs.md#4-deepdep-what-is-known-and-what-part-3-must-confirm). Then run:
+
+```bash
+pixi install --locked -e training
+pixi run --locked -e training deepdep-pilot
+```
+
+The CPU pilot fits unweighted MSE on 64 batches of measured training pairs and saves validation predictions, metrics and timing under `data/results/deepdep_pilot/`.
+
 ## What is committed and what is generated
 
 | Output | Location | In Git? | How you get it |

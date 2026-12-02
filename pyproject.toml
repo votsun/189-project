@@ -44,3 +44,12 @@ make-split = "python scripts/make_split.py"
 selectivity = "python scripts/compute_selectivity.py"
 model-inputs = "python scripts/prepare_model_inputs.py"
 deepdep-expression = "python scripts/build_deepdep_expression.py"
+
+[tool.pixi.feature.training.dependencies]
+pytorch = ">=2.10,<3"
+
+[tool.pixi.feature.training.tasks]
+deepdep-pilot = "python scripts/run_deepdep_pilot.py"
+
+[tool.pixi.environments]
+training = ["training"]
