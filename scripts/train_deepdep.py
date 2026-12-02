@@ -209,7 +209,10 @@ def main() -> None:
     args = parser.parse_args()
     if not 1 <= args.max_epochs <= MAX_EPOCHS or args.seed < 0 or args.patience < 1:
         parser.error(f"max-epochs must be 1–{MAX_EPOCHS}, seed nonnegative and patience at least 1")
-    if args.random_gene_control and args.selective_weight != 2:
+    if args.random_gene_control and args.selective_weight == 1:
+        parser.error("the random-gene control needs a --selective-weight above 1")
+    if args.random_gene_control and args.architecture != "wide-deep" and args.selective_weight != 2:
+        # Locked M0/M1/A1 pipeline; the wide-deep pipeline matches A1 to its own swept weight.
         parser.error("the random-gene control requires the chosen --selective-weight 2")
     if args.device == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is unavailable; select a GPU runtime and use CUDA-enabled PyTorch")

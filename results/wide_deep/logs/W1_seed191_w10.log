@@ -1,0 +1,39 @@
+Wide part alone (epoch 0): validation AP 0.6006, MSE 0.07982
+Training W1 (wide-deep: 50 training PCs, frozen per-gene ridge) on mps: 3,545,364 measured pairs per epoch, target weight 10×, patience 3 on validation mse
+Epoch 1/100
+  batch 1000: weighted MSE 0.0453
+  batch 2000: weighted MSE 0.0472
+  batch 3000: weighted MSE 0.0687
+  batch 4000: weighted MSE 0.0367
+  batch 5000: weighted MSE 0.0545
+  batch 6000: weighted MSE 0.0499
+  batch 7000: weighted MSE 0.0727
+  train_weighted_mse 0.04950, validation MSE 0.07981, validation AP 0.6006, best epoch 1
+Epoch 2/100
+  batch 1000: weighted MSE 0.0461
+  batch 2000: weighted MSE 0.0470
+  batch 3000: weighted MSE 0.0501
+  batch 4000: weighted MSE 0.0343
+  batch 5000: weighted MSE 0.0443
+  batch 6000: weighted MSE 0.0457
+  batch 7000: weighted MSE 0.0519
+  train_weighted_mse 0.04939, validation MSE 0.07993, validation AP 0.5997, best epoch 1
+Epoch 3/100
+  batch 1000: weighted MSE 0.0502
+  batch 2000: weighted MSE 0.0445
+  batch 3000: weighted MSE 0.0524
+  batch 4000: weighted MSE 0.0578
+  batch 5000: weighted MSE 0.0473
+  batch 6000: weighted MSE 0.0758
+  batch 7000: weighted MSE 0.0455
+  train_weighted_mse 0.04928, validation MSE 0.07986, validation AP 0.6005, best epoch 1
+Epoch 4/100
+  batch 1000: weighted MSE 0.0714
+  batch 2000: weighted MSE 0.0381
+  batch 3000: weighted MSE 0.0516
+  batch 4000: weighted MSE 0.0581
+  batch 5000: weighted MSE 0.0485
+  batch 6000: weighted MSE 0.0394
+  batch 7000: weighted MSE 0.0516
+  train_weighted_mse 0.04922, validation MSE 0.07997, validation AP 0.5992, best epoch 1
+Best epoch 1; saved checkpoint, validation predictions and metrics to /Users/av/Downloads/189-project/results/wide_deep/w1/weight10/seed191

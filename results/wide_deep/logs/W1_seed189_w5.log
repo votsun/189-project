@@ -1,0 +1,57 @@
+Wide part alone (epoch 0): validation AP 0.6006, MSE 0.07982
+Training W1 (wide-deep: 50 training PCs, frozen per-gene ridge) on mps: 3,545,364 measured pairs per epoch, target weight 5×, patience 3 on validation mse
+Epoch 1/100
+  batch 1000: weighted MSE 0.0519
+  batch 2000: weighted MSE 0.0440
+  batch 3000: weighted MSE 0.0464
+  batch 4000: weighted MSE 0.0527
+  batch 5000: weighted MSE 0.0716
+  batch 6000: weighted MSE 0.0558
+  batch 7000: weighted MSE 0.0540
+  train_weighted_mse 0.05462, validation MSE 0.07985, validation AP 0.6004, best epoch 1
+Epoch 2/100
+  batch 1000: weighted MSE 0.0673
+  batch 2000: weighted MSE 0.0522
+  batch 3000: weighted MSE 0.0565
+  batch 4000: weighted MSE 0.0476
+  batch 5000: weighted MSE 0.0549
+  batch 6000: weighted MSE 0.0469
+  batch 7000: weighted MSE 0.0601
+  train_weighted_mse 0.05435, validation MSE 0.07982, validation AP 0.6005, best epoch 2
+Epoch 3/100
+  batch 1000: weighted MSE 0.0573
+  batch 2000: weighted MSE 0.0528
+  batch 3000: weighted MSE 0.0527
+  batch 4000: weighted MSE 0.0510
+  batch 5000: weighted MSE 0.0557
+  batch 6000: weighted MSE 0.0706
+  batch 7000: weighted MSE 0.0578
+  train_weighted_mse 0.05419, validation MSE 0.07979, validation AP 0.6006, best epoch 3
+Epoch 4/100
+  batch 1000: weighted MSE 0.0515
+  batch 2000: weighted MSE 0.0412
+  batch 3000: weighted MSE 0.0512
+  batch 4000: weighted MSE 0.0507
+  batch 5000: weighted MSE 0.0572
+  batch 6000: weighted MSE 0.0518
+  batch 7000: weighted MSE 0.0514
+  train_weighted_mse 0.05412, validation MSE 0.07985, validation AP 0.5999, best epoch 3
+Epoch 5/100
+  batch 1000: weighted MSE 0.0663
+  batch 2000: weighted MSE 0.0511
+  batch 3000: weighted MSE 0.0584
+  batch 4000: weighted MSE 0.0493
+  batch 5000: weighted MSE 0.0544
+  batch 6000: weighted MSE 0.0638
+  batch 7000: weighted MSE 0.0524
+  train_weighted_mse 0.05405, validation MSE 0.07983, validation AP 0.6005, best epoch 3
+Epoch 6/100
+  batch 1000: weighted MSE 0.0744
+  batch 2000: weighted MSE 0.0499
+  batch 3000: weighted MSE 0.0555
+  batch 4000: weighted MSE 0.0564
+  batch 5000: weighted MSE 0.0550
+  batch 6000: weighted MSE 0.0499
+  batch 7000: weighted MSE 0.0484
+  train_weighted_mse 0.05399, validation MSE 0.07995, validation AP 0.5997, best epoch 3
+Best epoch 3; saved checkpoint, validation predictions and metrics to /Users/av/Downloads/189-project/results/wide_deep/w1/weight5/seed189
