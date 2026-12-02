@@ -1,0 +1,56 @@
+{
+  "model": "B1",
+  "split": "validation",
+  "split_seed": 189,
+  "training_lines": 893,
+  "validation_lines": 192,
+  "targets": 4100,
+  "features": 5000,
+  "alpha_grid": [
+    0.1,
+    0.03,
+    0.01
+  ],
+  "l1_ratio_grid": [
+    0.9,
+    0.5,
+    0.1
+  ],
+  "tuning_metric": "per-gene masked validation MSE",
+  "solver_tolerance": 0.0001,
+  "max_iterations": 3000,
+  "solver_selection": "random coordinate descent",
+  "solver_seed": 189,
+  "unconverged_grid_points": 0,
+  "training_seconds": 528.128259457997,
+  "workers": 8,
+  "validation": {
+    "mean_per_line_ap": 0.6133101704700286,
+    "lines_scored_for_ap": 192,
+    "lines_excluded_from_ap": 0,
+    "masked_mse": 0.0785069391131401,
+    "masked_mae": 0.20059025287628174,
+    "selective_masked_mse": 0.04482557624578476
+  },
+  "environment": {
+    "python": "3.14.10",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "scikit_learn": "1.9.1"
+  },
+  "input_hashes": {
+    "splits/split_seed189.csv": "d33ce7e30751be0c3c1cdcb2a3a9a623940c004d4571eae78e538b9d86d80478",
+    "model_inputs/target_genes.csv": "77d8a4c53368ffc2e838dc63e7e21812eabc79d621a684c1885625a5d702730b",
+    "data/processed/expression_aligned.parquet": "8a9c72d4c46a72a682dc61a692caea1154a899c0360fe45fa851db9b1f64951a",
+    "data/processed/gene_effect_aligned.parquet": "88399ea50a81ffae5faf32cac2e0c5ac6aed1620835b1a6fdb14e1690fc0d36d",
+    "data/processed/dependency_probability_aligned.parquet": "9b201e806342cca63f82edb8fa71bc58b745d37c25b8906f1ef0b7509929eb5d"
+  },
+  "code_hashes": {
+    "scripts/train_elastic_net.py": "9675cfa3c011f3c560dde96a15df35cc5b484cd3ffc89e09c162509f80f009d0",
+    "src/depsel/elastic_net.py": "80f7690855ebd55e8a33dbd5d3b2e2e7eb0c0657fd67c7fa0ef1bd1d629343b9",
+    "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+    "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788"
+  }
+}

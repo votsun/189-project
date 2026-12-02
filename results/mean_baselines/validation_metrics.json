@@ -1,0 +1,50 @@
+{
+  "split": "validation",
+  "split_seed": 189,
+  "training_models": 893,
+  "validation_models": 192,
+  "targets": 4100,
+  "selective_targets": 1547,
+  "minimum_lineage_training_models": 10,
+  "models": {
+    "B0": {
+      "mean_per_line_ap": 0.5325101697855114,
+      "lines_scored_for_ap": 192,
+      "lines_excluded_from_ap": 0,
+      "masked_mse": 0.08784981817007065,
+      "masked_mae": 0.20998689532279968,
+      "selective_masked_mse": 0.05267932638525963,
+      "runtime_seconds": 0.006373249983880669,
+      "predictions": "B0_validation.parquet"
+    },
+    "B0-L": {
+      "mean_per_line_ap": 0.5594683739923624,
+      "lines_scored_for_ap": 192,
+      "lines_excluded_from_ap": 0,
+      "masked_mse": 0.08555828779935837,
+      "masked_mae": 0.20831771194934845,
+      "selective_masked_mse": 0.05021355673670769,
+      "runtime_seconds": 0.2897914579953067,
+      "predictions": "B0-L_validation.parquet"
+    }
+  },
+  "input_hashes": {
+    "splits/split_seed189.csv": "d33ce7e30751be0c3c1cdcb2a3a9a623940c004d4571eae78e538b9d86d80478",
+    "model_inputs/target_genes.csv": "77d8a4c53368ffc2e838dc63e7e21812eabc79d621a684c1885625a5d702730b",
+    "data/processed/gene_effect_aligned.parquet": "88399ea50a81ffae5faf32cac2e0c5ac6aed1620835b1a6fdb14e1690fc0d36d",
+    "data/processed/dependency_probability_aligned.parquet": "9b201e806342cca63f82edb8fa71bc58b745d37c25b8906f1ef0b7509929eb5d",
+    "data/processed/model_metadata_aligned.parquet": "22cf933d58fb3911946028f3e574d0035ba0bc415feffe679e4c391b5549af86"
+  },
+  "code_hashes": {
+    "scripts/run_mean_baselines.py": "2045bc78d5d7925597246603bfb81688127c6a3f87078e707ff7193156d89480",
+    "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+    "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829"
+  },
+  "environment": {
+    "python": "3.14.10",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+  }
+}

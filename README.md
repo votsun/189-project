@@ -107,7 +107,7 @@ pixi installs Python and R, with all packages, from conda-forge. Run commands wi
 │   ├── validate_normlrt.py                # pixi run validate-normlrt
 │   └── normlrt_reference.R                # DepMap portal NormLRT in R (validation only)
 ├── model_inputs/                          # 4,100 target genes, CGP fingerprints, DeepDEP expression gene list
-├── results/                               # local model and evaluation outputs, ignored by Git
+├── results/                               # model and evaluation outputs
 ├── selectivity/                           # training-only NormLRT table and the 1,578 selective genes
 ├── splits/                                # locked train/validation/test split (seed 189)
 ├── src/
