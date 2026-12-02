@@ -10,7 +10,8 @@ Post hoc analysis (protocol §11), written after the locked test results. It exp
 2. In our retraining, the bottleneck often switches off **completely** within the first epoch. The model then predicts a fixed value per gene for every cell line. This happened in 4 of the 15 locked checkpoints and in both post hoc variants.
 3. Neither the TCGA pretraining nor the fingerprint encoder is the root cause. A randomly initialized encoder with a learned gene embedding collapses in the same way. Standardizing the inputs and starting predictions at the mean do not prevent it either. What prevents it is the zero floor of the ReLU at the 50-unit bottleneck: once every unit is below zero for every line, no gradient reaches the encoder.
 4. With a LeakyReLU bottleneck (together with standardized inputs and a mean-start output), the expression pathway survives. A 12-epoch run at seed 189 reached validation AP 0.563. That beats the gene mean and collapsed M0 clearly, but only ties the lineage mean and stays well below Elastic Net (§6).
-5. The paper's advantage over conventional ML rests on weak baselines, no gene-mean or lineage baseline, a pooled correlation dominated by differences between genes, and a 28-line test set.
+5. With the pathway stabilized, CGP fingerprints beat a learned gene embedding (validation AP 0.570 vs 0.561 over 3 seeds; §7). The stabilized fingerprint model is the best DeepDEP configuration so far and beats the lineage mean, but it remains about 0.044 AP below Elastic Net.
+6. The paper's advantage over conventional ML rests on weak baselines, no gene-mean or lineage baseline, a pooled correlation dominated by differences between genes, and a 28-line test set.
 
 ## 1. The bottleneck is almost entirely inactive
 
@@ -104,7 +105,32 @@ Validation comparison of the LeakyReLU run (`results/validation_comparison/E0R_v
   - Several of these choices were made after seeing validation results for the same seed.
   - This is not a comparison with the gene embedding off. An M0R with the same fixes (fingerprint encoder, `--gene-input fingerprint`) is needed for that.
 
-Next, on validation only: the same configuration with fingerprints (M0R) and with the embedding (E0R), seeds 189–193, trained to convergence with `--max-epochs 100`. That is the clean E0 vs M0 representation test from protocol §11.
+## 7. Fingerprints vs learned embedding, both stabilized (validation, seeds 189–191)
+
+This is the representation test from protocol §11. Both arms use all three fixes from §6 (`--encoder-init random --standardize-expression --output-init mean --bottleneck-activation leaky`). They differ only in `--gene-input`. To fit a one-hour budget, the runs use 3 seeds and at most 15 epochs, with the locked early stopping (validation MSE, patience 3). Report: `results/validation_comparison/E0R_vs_M0R.md`, 10,000 paired bootstrap resamples over 192 validation lines.
+
+| Model | Validation AP (seed SD) | MSE | Selective per-gene r | Best epochs |
+| --- | --- | --- | --- | --- |
+| Gene mean (B0) | 0.5325 | 0.0878 | n/a | |
+| Lineage mean (B0-L) | 0.5595 | 0.0856 | 0.174 | |
+| Locked M0, seeds 190–192 (not collapsed) | 0.551–0.558 | 0.084–0.085 | | 6–14 |
+| **M0R**: fingerprints, stabilized | **0.570 (0.002)** | **0.0836** | **0.209** | 15, 14, 14 |
+| E0R: learned embedding, stabilized | 0.561 (0.004) | 0.0846 | 0.192 | 15, 8, 7 |
+| Elastic Net (B1) | 0.613 | 0.0785 | 0.311 | |
+
+E0R − M0R: AP −0.009 [−0.012, −0.006], per-gene r −0.017 [−0.023, −0.011], MSE +0.0011 [+0.0006, +0.0015]. E0R is worse on every metric, with the intervals excluding 0, and in every NormLRT quartile; the gap is largest in Q4 (−0.020).
+
+- **The learned embedding does not help. The CGP fingerprints are better.** This contradicts the shared-weights hypothesis from the training-only linear check (`results/tables/hypotheses.md`, H3), where tying coefficients to fingerprints hurt. Once the expression pathway survives, the fingerprints' sharing across related genes is an advantage. A free 50-d vector per gene, learned from 893 lines, overfits. E0R stopped early at epochs 7–8 for two of three seeds, while M0R was still improving at 14–15.
+- **The main fix is stabilization, not representation.** M0R beats every locked DeepDEP checkpoint on validation (best 0.558) and the lineage mean (by about +0.010 AP; no interval was computed for this pair). That makes it the only DeepDEP configuration so far that clearly uses expression beyond lineage.
+- **Elastic Net still wins by a wide margin:** about −0.044 AP and −0.10 per-gene r for M0R, in every NormLRT quartile. The original question (why B1 beats DeepDEP) now has a two-part answer:
+  - the locked DeepDEP often ignored expression because of the bottleneck collapse;
+  - even when stabilized, DeepDEP learns less from 893 lines than per-gene Elastic Net.
+- **Limits.**
+  - Three seeds, all chosen after the stabilizers were picked on seed 189.
+  - The 15-epoch cap stopped M0R while it was still improving, so M0R is if anything underestimated. That does not affect the conclusion against E0R.
+  - All of this is validation only and post hoc. The test split has not been used for any of it.
+
+If you want a test-set number, protocol §11 requires both partners to agree on the configuration (M0R, stabilized) before scoring it, and the result is reported as post hoc next to the locked results.
 
 ## Reproducing
 
@@ -128,6 +154,12 @@ pixi run --locked -e training deepdep-train --gene-input embedding --encoder-ini
 pixi run --locked -e training compare-validation --challenger E0R --reference M0 \
     --run E0R=results/deepdep_e0r/quick_std_mean_leaky_seed189 \
     --run M0=results/final_evaluation_validation/M0_seed189_validation.parquet                 # section 6 comparison
+# section 7: for seed in 189 190 191 and gene input fingerprint (m0r) / embedding (e0r):
+pixi run --locked -e training deepdep-train --gene-input <fingerprint|embedding> --encoder-init random \
+    --standardize-expression --output-init mean --bottleneck-activation leaky --seed <seed> \
+    --device mps --max-epochs 15 --output-dir results/deepdep_<m0r|e0r>/stable_seed<seed>
+pixi run --locked -e training compare-validation --challenger E0R --reference M0R \
+    --run E0R=results/deepdep_e0r/stable_seed189 --run M0R=results/deepdep_m0r/stable_seed189 ...  # all three seeds
 ```
 
 Both diagnostics need the capsule data (README step 6). On Apple-silicon GPUs, unit counts can differ by one or two between runs, because MPS is not bit-for-bit deterministic. The timing of the collapse is reproducible.
