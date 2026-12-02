@@ -26,6 +26,7 @@ RANDOM_GENE_SEED = 2026
 WEIGHTS = data.ROOT / "data" / "external" / "deepdep_tcga_expression_encoder.npz"
 UNWEIGHTED_TRAINER_SHA256 = "730f0009579a78205c829da76666d24edf3aba967e1404fd83e00bafef00df6d"
 WEIGHTED_TRAINER_SHA256 = "74d25c5dbe4851b8ba09d68516c16db8fcfdf32c5eca1fc32179460f874f7cf8"
+CONTROL_TRAINER_SHA256 = "ca4aca2191eb9ea59d6b0e3907f095c3608373ef7f5c14d522f04fcc2875bebf"
 
 
 def selectivity_weights(genes: pd.Index, selective: pd.Index, multiplier: int) -> np.ndarray:
@@ -50,12 +51,14 @@ def weighted_mse(prediction: torch.Tensor, target: torch.Tensor, weights: torch.
 def checkpoint_matches(saved: dict, current: dict) -> bool:
     if saved == current:
         return True
-    # Earlier trainers used the same updates and can resume M0 and M1.
+    # Earlier trainers used the same updates for the variants they supported.
     model = current["model"]
-    if saved.get("model") != model or model not in ("M0", "M1"):
+    if saved.get("model") != model or model not in ("M0", "M1", "A1"):
         return False
     script = "scripts/train_deepdep.py"
-    compatible = {WEIGHTED_TRAINER_SHA256}
+    compatible = {CONTROL_TRAINER_SHA256}
+    if model in ("M0", "M1"):
+        compatible.add(WEIGHTED_TRAINER_SHA256)
     if model == "M0":
         compatible.add(UNWEIGHTED_TRAINER_SHA256)
     if saved["code_hashes"].get(script) not in compatible:
@@ -143,11 +146,15 @@ def main() -> None:
         model_id = "A1"
     else:
         model_id = "M1" if weighted else "M0"
-    results_dir = data.ROOT / "data" / "results"
+    results_dir = data.ROOT / "results"
     model_dir = results_dir / f"deepdep_{model_id.lower()}"
     if weighted:
         model_dir /= f"weight{args.selective_weight}"
     output = args.output_dir or model_dir / f"seed{args.seed}"
+    if args.resume and args.output_dir is None and not output.exists():
+        legacy = data.ROOT / "data" / output.relative_to(data.ROOT)
+        if (legacy / "latest.pt").is_file():
+            output = legacy
     latest = output / "latest.pt"
     if args.resume and not latest.is_file():
         parser.error(f"no checkpoint to resume at {latest}")

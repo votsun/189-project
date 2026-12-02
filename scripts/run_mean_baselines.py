@@ -45,7 +45,7 @@ def main() -> None:
 
     probabilities = data.subset(data.load_dependency_probability(), split, "validation")
     selective = data.load_selective_targets()
-    output = data.ROOT / "data" / "results" / "mean_baselines"
+    output = data.ROOT / "results" / "mean_baselines"
     output.mkdir(parents=True, exist_ok=True)
     report = {
         "split": "validation",

@@ -31,7 +31,7 @@ The split, the selectivity results and the model inputs are committed, so you **
 
 Models then load all data through `depsel.data` (see `docs/model_inputs.md`).
 
-Run `pixi run python scripts/run_mean_baselines.py` to fit the gene and lineage means on the training split. Validation predictions and metrics go to `data/results/mean_baselines/`.
+Run `pixi run python scripts/run_mean_baselines.py` to fit the gene and lineage means on the training split. Validation predictions and metrics go to `results/mean_baselines/`.
 
 To run the DeepDEP pilot, first [prepare the TCGA encoder weights](docs/model_inputs.md#4-deepdep-what-is-known-and-what-part-3-must-confirm). Then run:
 
@@ -40,17 +40,17 @@ pixi install --locked -e training
 pixi run --locked -e training deepdep-pilot
 ```
 
-The CPU pilot fits unweighted MSE on 64 batches of measured training pairs and saves validation predictions, metrics and timing under `data/results/deepdep_pilot/`.
+The CPU pilot fits unweighted MSE on 64 batches of measured training pairs and saves validation predictions, metrics and timing under `results/deepdep_pilot/`.
 
-Run `pixi run --locked -e training deepdep-train --seed 189 --device cpu` for the full unweighted DeepDEP baseline. It visits every measured training pair each epoch, validates after every epoch, and stops after three epochs without improving validation MSE or at 100 epochs. It saves `latest.pt` after each epoch and exports `best.pt`, validation predictions and metrics to `data/results/deepdep_m0/seed189/`. Add `--resume` to continue that run. In a CUDA-enabled notebook environment, run `PYTHONPATH=src python scripts/train_deepdep.py --seed 189 --device cuda` from the project directory.
+Run `pixi run --locked -e training deepdep-train --seed 189 --device cpu` for the full unweighted DeepDEP baseline. It visits every measured training pair each epoch, validates after every epoch, and stops after three epochs without improving validation MSE or at 100 epochs. It saves `latest.pt` after each epoch and exports `best.pt`, validation predictions and metrics to `results/deepdep_m0/seed189/`. Add `--resume` to continue that run. In a CUDA-enabled notebook environment, run `PYTHONPATH=src python scripts/train_deepdep.py --seed 189 --device cuda` from the project directory.
 
-Add `--selective-weight 2` to train the selectivity-weighted model with the same settings. This applies twice the weight to measured pairs involving selective targets and keeps the same validation metrics and stopping rule. Its results go to `data/results/deepdep_m1/weight2/seed189/`.
+Add `--selective-weight 2` to train the selectivity-weighted model with the same settings. This applies twice the weight to measured pairs involving selective targets and keeps the same validation metrics and stopping rule. Its results go to `results/deepdep_m1/weight2/seed189/`.
 
-Add `--random-gene-control` alongside `--selective-weight 2` to fit A1. It applies the same weight to a fixed random set of 1,547 targets and scores validation on the original selective set. Its results go to `data/results/deepdep_a1/weight2/seed189/`.
+Add `--random-gene-control` alongside `--selective-weight 2` to fit A1. It applies the same weight to a fixed random set of 1,547 targets and scores validation on the original selective set. Its results go to `results/deepdep_a1/weight2/seed189/`.
 
-Run `pixi run --locked -e training elastic-net` for the Elastic Net baseline. It tunes each target on the validation split and saves the fitted models, settings, validation predictions and metrics under `data/results/elastic_net/`.
+Run `pixi run --locked -e training elastic-net` for the Elastic Net baseline. It tunes each target on the validation split and saves the fitted models, settings, validation predictions and metrics under `results/elastic_net/`.
 
-The final evaluator uses `docs/final_evaluation.json` to verify the saved checkpoints and inputs. Run `pixi run --locked -e training python scripts/evaluate_final.py test` after the lock is committed. The evaluator expects both Colab ZIPs in the repo root and the seed-189 DeepDEP downloads in `~/Downloads` (override with `--seed189-dir`). It saves the prediction matrices and bootstrap results under `data/results/final_evaluation/`.
+The final evaluator uses `docs/final_evaluation.json` to verify the saved checkpoints and inputs. Run `pixi run --locked -e training python scripts/evaluate_final.py test` after the lock and location record are committed. The evaluator expects both Colab ZIPs in the repo root and the seed-189 DeepDEP downloads in `~/Downloads` (override with `--seed189-dir`). It saves the prediction matrices and bootstrap results in `results/final_evaluation/` and refuses to rerun if final results already exist.
 
 ## What is committed and what is generated
 
@@ -107,6 +107,7 @@ pixi installs Python and R, with all packages, from conda-forge. Run commands wi
 │   ├── validate_normlrt.py                # pixi run validate-normlrt
 │   └── normlrt_reference.R                # DepMap portal NormLRT in R (validation only)
 ├── model_inputs/                          # 4,100 target genes, CGP fingerprints, DeepDEP expression gene list
+├── results/                               # local model and evaluation outputs, ignored by Git
 ├── selectivity/                           # training-only NormLRT table and the 1,578 selective genes
 ├── splits/                                # locked train/validation/test split (seed 189)
 ├── src/

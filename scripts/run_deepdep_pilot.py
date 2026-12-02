@@ -19,7 +19,7 @@ from depsel.provenance import code_hashes, environment, sha256
 BATCH_SIZE = 500
 LEARNING_RATE = 0.001
 WEIGHTS = data.ROOT / "data" / "external" / "deepdep_tcga_expression_encoder.npz"
-OUTPUT = data.ROOT / "data" / "results" / "deepdep_pilot"
+OUTPUT = data.ROOT / "results" / "deepdep_pilot"
 
 
 def main() -> None:

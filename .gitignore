@@ -10,5 +10,8 @@ data/
 /deepdep-seeds-190-193.zip
 /deepdep-random-control.zip
 
+# Local evaluation results
+/results/
+
 # Planning file
 CRISPR_Project.md

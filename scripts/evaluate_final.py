@@ -25,7 +25,9 @@ from depsel.provenance import code_hashes, sha256
 
 ROOT = data.ROOT
 LOCK = ROOT / "docs/final_evaluation.json"
-RESULTS = ROOT / "data/results"
+LOCATION_RECORD = ROOT / "docs/final_evaluation_location.json"
+RESULTS = ROOT / "results"
+FINAL_RESULTS = RESULTS / "final_evaluation"
 ENCODER = ROOT / "data/external/deepdep_tcga_expression_encoder.npz"
 NORM = ROOT / "selectivity/selectivity_train_seed189.parquet"
 SEEDS = (189, 190, 191, 192, 193)
@@ -65,6 +67,7 @@ def artifact(model, seed, filename, seed189_dir):
     folder = f"deepdep_{model.lower()}"
     if model != "M0":
         folder += "/weight2"
+    # The locked Colab archives retain their original internal paths.
     with ZipFile(archive) as zipped:
         return zipped.read(f"data/results/{folder}/seed{seed}/{filename}")
 
@@ -218,15 +221,31 @@ def committed_lock():
         raise ValueError("Commit the final evaluation lock before opening the test split") from exc
     require(LOCK.read_bytes() == frozen, "The working evaluation lock differs from the committed lock")
     manifest = json.loads(frozen)
-    require(manifest["evaluation_code_hashes"] == code_hashes(ROOT, CODE), "The evaluation code differs from the lock")
+    locked_code = manifest["evaluation_code_hashes"]
+    current_code = code_hashes(ROOT, CODE)
+    if current_code != locked_code:
+        # Keep the historical lock intact and allow only the committed path update.
+        try:
+            record = json.loads(subprocess.check_output(
+                ["git", "show", f"HEAD:{LOCATION_RECORD.relative_to(ROOT)}"], cwd=ROOT, stderr=subprocess.DEVNULL,
+            ))
+        except subprocess.CalledProcessError as exc:
+            raise ValueError("The evaluation code differs from the lock; commit the location record first") from exc
+        require(record["evaluation_lock_sha256"] == hashlib.sha256(frozen).hexdigest(), "Wrong evaluation location record")
+        require(record["output_path"] == str(FINAL_RESULTS.relative_to(ROOT)), "Wrong final evaluation path")
+        allowed_code = {**locked_code, "scripts/evaluate_final.py": record["evaluator_sha256"]}
+        require(current_code == allowed_code, "The evaluation code differs from the lock and location record")
     return manifest, commit
 
 
 def evaluate(seed189_dir, validation_only):
+    destination = RESULTS / "final_evaluation_validation" if validation_only else FINAL_RESULTS
+    require(not destination.exists(), f"Evaluation already exists in {destination}")
+    if not validation_only:
+        legacy = ROOT / "data/results/final_evaluation"
+        require(not legacy.exists(), f"Evaluation already exists in {legacy}")
     manifest, commit = (read_json(LOCK), None) if validation_only else committed_lock()
     split_name = "validation" if validation_only else manifest["test_split"]
-    destination = RESULTS / ("final_evaluation_validation" if validation_only else "final_evaluation")
-    require(not destination.exists(), f"Evaluation already exists in {destination}")
     require(manifest["input_hashes"] == source_hashes(), "Evaluation inputs changed after the lock")
     require(manifest["baseline_artifact_sha256"] == sha256(ELASTIC), "Elastic Net model changed after the lock")
     for archive in (PAIRED_ARCHIVE, CONTROL_ARCHIVE):
@@ -263,7 +282,7 @@ def evaluate(seed189_dir, validation_only):
         "deepdep_seeds": list(SEEDS), "bootstrap_resamples": config["bootstrap_resamples"],
         "primary": "M1 minus M0 mean per-line AP", "groups": groups,
     }
-    with TemporaryDirectory(dir=RESULTS) as tmp:
+    with TemporaryDirectory(dir=destination.parent) as tmp:
         out = Path(tmp) / "report"
         out.mkdir()
         for model_id, runs in predictions.items():

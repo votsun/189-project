@@ -31,7 +31,7 @@ def fit_target(i, gene, x_train, y_train, x_validation, y_validation, shared):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", type=int, default=4, help="number of targets to fit concurrently (default: 4)")
-    parser.add_argument("--output-dir", type=Path, default=data.ROOT / "data/results/elastic_net")
+    parser.add_argument("--output-dir", type=Path, default=data.ROOT / "results/elastic_net")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("jobs must be positive")
