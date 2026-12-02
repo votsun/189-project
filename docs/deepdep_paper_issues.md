@@ -132,6 +132,64 @@ E0R − M0R: AP −0.009 [−0.012, −0.006], per-gene r −0.017 [−0.023, �
 
 If you want a test-set number, protocol §11 requires both partners to agree on the configuration (M0R, stabilized) before scoring it, and the result is reported as post hoc next to the locked results.
 
+## 8. Wide-and-deep variant
+
+**Where the information is lost.** Separate per-gene ridge regressions were fit on training lines and scored on validation (post hoc). They used DeepDEP's own expression input compressed to different widths:
+
+| Expression representation | Validation AP | Selective per-gene r |
+| --- | --- | --- |
+| Elastic Net input (top 5,000 genes) | 0.612 | 0.302 |
+| DeepDEP input (6,016 genes) | 0.613 | 0.302 |
+| 200 principal components | 0.602 | 0.282 |
+| 50 principal components (DeepDEP's bottleneck width) | 0.601 | 0.279 |
+| 10 principal components | 0.580 | 0.227 |
+| 4 principal components (what the published encoder effectively passes) | 0.565 | 0.182 |
+
+- DeepDEP's input carries as much information as Elastic Net's.
+- A 50-dimensional bottleneck keeps almost all of it.
+- The trained networks perform like a 4-component model: the stabilized M0R scores 0.570.
+
+The gap to Elastic Net is therefore about how much of the bottleneck the network uses, not the input data or the bottleneck's size.
+
+**Design** (`src/depsel/deepdep_wide.py`, trainer flag `--architecture wide-deep`, model IDs W0, W1, WA1). Prediction = wide part + deep part:
+
+- **Expression summary.** Expression is standardized on training lines, reduced to the top 50 principal components of training lines, and scaled to unit variance. This replaces the TCGA encoder, so nothing can collapse.
+- **Wide part.** One ridge regression per gene on the 50 components, solved exactly on that gene's measured training lines. The penalty is chosen per gene by generalized cross-validation (GCV) from 10⁻¹ to 10⁵. The part is then frozen.
+  - Gene weights in the loss cannot change a single gene's ridge fit, so the wide part is identical for W0 and W1. The two models differ only in the loss on the deep part, as M0 and M1 do.
+  - On its own, the wide part scores validation AP 0.601 and MSE 0.0798.
+- **Deep part.** DeepDEP's CGP fingerprint encoder and its 100 → 250 → 250 → 1 predictor, taking the 50 components in place of the expression encoder's output. Its last layer starts at zero, so epoch 0 is exactly the wide model. The deep part has to earn any change from there on validation.
+- Optimizer, batch size, early stopping and the selectivity weights follow the locked settings.
+
+**Cost.** Fitting the components and the wide part takes about 1 second. Training takes about 22 seconds per epoch on an Apple-silicon GPU (MPS), measured over 300 batches without saving anything.
+
+**Result** (validation, seeds 189–193, at most 15 epochs, locked early stopping; two runs at a time on the GPU, 18 minutes in total; `results/validation_comparison/W1_vs_W0.md`, 10,000 paired bootstrap resamples over 192 validation lines):
+
+| Model | Validation AP (seed SD) | MSE | Selective per-gene r | Best epochs |
+| --- | --- | --- | --- | --- |
+| Lineage mean (B0-L) | 0.5595 | 0.0856 | 0.174 | |
+| Stabilized DeepDEP with fingerprints (M0R, §7) | 0.570 | 0.0836 | 0.209 | |
+| Wide part alone (epoch 0) | 0.6006 | 0.07982 | | |
+| **W0**: wide and deep, standard loss | **0.6003 (0.0004)** | 0.0799 | 0.279 | 2, 1, 1, 2, 4 |
+| **W1**: wide and deep, 2× selective weight | **0.6002 (0.0003)** | 0.0799 | 0.279 | 1, 1, 3, 5, 1 |
+| Elastic Net (B1) | 0.6133 | 0.0785 | 0.311 | |
+
+- **The deep part adds nothing.** All 10 runs stopped early (best epochs 1–5), and the chosen epoch is within ±0.0006 AP of the wide part alone. Training loss kept falling while validation did not improve, so the deep network fits noise in the training lines. The trainer does not consider epoch 0, so the reported W0/W1 numbers are marginally below the wide part alone.
+- **The selectivity-aware loss changes nothing here.** W1 − W0 AP is −0.0001 [−0.0005, +0.0003], and no metric or NormLRT quartile differs. Because the deep part contributes almost nothing, the loss weighting has nothing to act on. The random-gene control (WA1) was not run.
+- **Compared with the baselines,** wide and deep beats every earlier DeepDEP configuration by a wide margin (+0.030 AP over M0R) and the lineage mean (+0.041 [+0.035, +0.047]). It is still below Elastic Net: −0.013 [−0.016, −0.011] AP and −0.032 per-gene r. That gap is the cost of compressing expression to 50 components, matching the ridge check above (0.601 vs 0.613).
+- **Conclusion.** With 893 training lines, a per-gene linear model on expression captures everything a DeepDEP-style network can use. The deep part finds no nonlinear signal on top. The original question (why Elastic Net beat DeepDEP) is now fully accounted for:
+  - the locked DeepDEP often discarded expression (§2–3);
+  - even when expression survives, the remaining signal is linear and gene-specific, which Elastic Net models directly.
+- **Limits.**
+  - Post hoc and validation only.
+  - At most 15 epochs, but no run came close to the cap.
+  - One deep architecture, with no tuning of its learning rate or regularization.
+  - The wide part was fit on in-sample training residuals. Out-of-fold residuals might give the deep part a cleaner target, but a gain larger than the 0.013 gap to Elastic Net is unlikely given these results.
+
+**What the outcome would have meant.**
+- If W0 improves on its wide part, the deep network adds nonlinear signal that a per-gene linear model misses.
+- If it does not, 893 training lines carry no such signal that this architecture can use.
+- W1 vs W0, with WA1 as the control, then tests the selectivity-aware loss on a model that does use expression.
+
 ## Reproducing
 
 ```bash
