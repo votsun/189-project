@@ -185,6 +185,27 @@ The gap to Elastic Net is therefore about how much of the bottleneck the network
   - One deep architecture, with no tuning of its learning rate or regularization.
   - The wide part was fit on in-sample training residuals. Out-of-fold residuals might give the deep part a cleaner target, but a gain larger than the 0.013 gap to Elastic Net is unlikely given these results.
 
+**Full pipeline and test result** (post hoc, reported alongside the locked evaluation; lock `docs/wide_deep_evaluation.json` committed in 2175eae before the test split was scored; `results/wide_deep_evaluation/metrics.json`; 10,000 paired bootstrap resamples over 192 test lines).
+
+- **Sweep:** on seed 189, W1 scored validation AP 0.6002 at 2×, 0.6006 at 5× and 0.6010 at 10×, so 10× was chosen.
+- **Final runs:** W0, W1 and WA1 × seeds 189–193, with the locked 100-epoch cap; best epochs were 1–7.
+
+| Model (test) | AP (seed SD) | MSE | Selective per-gene r |
+| --- | --- | --- | --- |
+| Gene mean (B0) | 0.5469 | 0.0869 | |
+| Locked M0 | 0.5537 (0.0081) | 0.0860 | 0.117 |
+| Locked M1 | 0.5568 (0.0075) | 0.0855 | 0.151 |
+| Lineage mean (B0-L) | 0.5720 | 0.0843 | 0.179 |
+| W0 | 0.6065 (0.0002) | 0.0796 | 0.270 |
+| W1 (10×) | 0.6071 (0.0001) | 0.0795 | 0.271 |
+| WA1 (10× on random genes) | 0.6071 (0.0001) | 0.0795 | 0.271 |
+| Elastic Net (B1) | 0.6138 | 0.0795 | 0.281 |
+
+- **Primary comparison:** W1 − W0 AP is +0.0005 [+0.00003, +0.0011]. The interval only just excludes zero, and the effect is about a tenth of a percent.
+- **Against the control:** W1 − WA1 is 0.0000 [−0.0002, +0.0002]. Upweighting random genes gives the same gain, so the small W1-over-W0 difference does not come from targeting selective genes.
+- **Against the baselines:** wide and deep beats the locked DeepDEP models by about 0.05 AP (W1 − M1 +0.050 [+0.045, +0.056]) and the lineage mean by +0.035 [+0.030, +0.041]. It remains below Elastic Net: −0.0067 [−0.0088, −0.0046] AP, with the same MSE.
+- **Conclusion:** fixing how expression enters DeepDEP closes most of the gap to Elastic Net, but not all of it. The selectivity-aware loss still shows no selectivity-specific benefit.
+
 **What the outcome would have meant.**
 - If W0 improves on its wide part, the deep network adds nonlinear signal that a per-gene linear model misses.
 - If it does not, 893 training lines carry no such signal that this architecture can use.
