@@ -18,6 +18,18 @@ def test_selective_weights_follow_gene_order_and_normalize_the_loss():
     assert loss.item() == pytest.approx((2 * 4 + 1 + 2 * 9) / 5)
 
 
+def test_random_control_uses_one_fixed_set_of_the_required_size():
+    trainer = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/train_deepdep.py"))
+    genes = pd.Index([f"gene_{i}" for i in range(20)])
+    picked = trainer["random_control_targets"](genes, 7)
+    assert len(picked) == 7 and picked.is_unique
+    assert picked.isin(genes).all()
+    assert picked.equals(trainer["random_control_targets"](genes, 7))
+    weights = trainer["selectivity_weights"](genes, picked, 2)
+    assert weights.mean() == pytest.approx(1)
+    assert np.count_nonzero(weights > 1) == 7
+
+
 def test_pretrained_encoder_and_matrix_prediction(tmp_path):
     weights = {}
     sizes = [6016, 500, 200, 50]

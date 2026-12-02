@@ -46,7 +46,11 @@ Run `pixi run --locked -e training deepdep-train --seed 189 --device cpu` for th
 
 Add `--selective-weight 2` to train the selectivity-weighted model with the same settings. This applies twice the weight to measured pairs involving selective targets and keeps the same validation metrics and stopping rule. Its results go to `data/results/deepdep_m1/weight2/seed189/`.
 
+Add `--random-gene-control` alongside `--selective-weight 2` to fit A1. It applies the same weight to a fixed random set of 1,547 targets and scores validation on the original selective set. Its results go to `data/results/deepdep_a1/weight2/seed189/`.
+
 Run `pixi run --locked -e training elastic-net` for the Elastic Net baseline. It tunes each target on the validation split and saves the fitted models, settings, validation predictions and metrics under `data/results/elastic_net/`.
+
+The final evaluator uses `docs/final_evaluation.json` to verify the saved checkpoints and inputs. Run `pixi run --locked -e training python scripts/evaluate_final.py test` after the lock is committed. The evaluator expects both Colab ZIPs in the repo root and the seed-189 DeepDEP downloads in `~/Downloads` (override with `--seed189-dir`). It saves the prediction matrices and bootstrap results under `data/results/final_evaluation/`.
 
 ## What is committed and what is generated
 

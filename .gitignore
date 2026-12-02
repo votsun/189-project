@@ -8,6 +8,7 @@ data/
 
 # Colab run exports
 /deepdep-seeds-190-193.zip
+/deepdep-random-control.zip
 
 # Planning file
 CRISPR_Project.md

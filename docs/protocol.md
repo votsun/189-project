@@ -61,7 +61,7 @@ Why this version first:
 - It is bounded, so no gene can dominate.
 - It uses the same training-only gene set as the primary metric.
 - It has a single interpretable parameter.
-- It has a direct negative control (A1: the same λ on a random set of 1,547 target genes, drawn with a fixed seed).
+- A1 applies the same λ to 1,547 targets drawn uniformly without replacement from the 4,100 committed targets. Use NumPy generator seed 2026 and reuse this draw across training seeds 189–193. Evaluate A1 on the original selective set S. The run manifest records the drawn genes.
 
 A raw continuous NormLRT weight is not the primary variant, because it would amplify the noisiest heavy-tailed genes.
 
@@ -84,10 +84,13 @@ A raw continuous NormLRT weight is not the primary variant, because it would amp
 
 Per-line and per-gene metrics are averaged with equal weight per line or gene, so a few entries cannot dominate.
 
+For the locked evaluation, split the selective targets into quartiles using their training NormLRT. Report growth-pattern groups with at least five test models as exploratory, including dome-grown and spheroid models. For precision@20, split credit evenly among genes tied at the cutoff. Pearson correlations are undefined for constant predictions or outcomes and are omitted from the corresponding mean.
+
 ## 7. Model selection
 
 - Choose DeepDEP hyperparameters on **validation** using the primary metric, with the same trial budget for M0 and M1. B1 chooses its settings by per-target validation MSE and uses the primary metric for model comparison.
 - Validation overall MSE is reported for each chosen configuration. If M1 gains on the primary metric while losing more than 5% overall MSE relative to M0, present the result as a trade-off rather than an improvement.
+- The seed-189 validation sweep selected **2×** weighting. Lock training seeds 189–193 for M0, M1 and A1 and use their saved best-validation-MSE checkpoints. The final evaluation lock records all checkpoints, model inputs, and metric settings. A2 and 2D-only transfer are outside this final comparison.
 
 ## 8. Statistical analysis
 

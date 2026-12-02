@@ -1,4 +1,4 @@
-"""Train standard or selectivity-weighted Exp-DeepDEP on the committed split."""
+"""Train standard, selectivity-weighted, or random-control Exp-DeepDEP."""
 
 from __future__ import annotations
 
@@ -22,16 +22,25 @@ BATCH_SIZE = 500
 MAX_EPOCHS = 100
 PATIENCE = 3
 LEARNING_RATE = 0.001
+RANDOM_GENE_SEED = 2026
 WEIGHTS = data.ROOT / "data" / "external" / "deepdep_tcga_expression_encoder.npz"
 UNWEIGHTED_TRAINER_SHA256 = "730f0009579a78205c829da76666d24edf3aba967e1404fd83e00bafef00df6d"
+WEIGHTED_TRAINER_SHA256 = "74d25c5dbe4851b8ba09d68516c16db8fcfdf32c5eca1fc32179460f874f7cf8"
 
 
 def selectivity_weights(genes: pd.Index, selective: pd.Index, multiplier: int) -> np.ndarray:
     eligible = genes.isin(selective)
     if not eligible.any() or eligible.all():
-        raise ValueError("Weighted training requires both selective and nonselective targets")
+        raise ValueError("Weighted training requires both boosted and unboosted targets")
     weights = np.where(eligible, multiplier, 1).astype(np.float32)
     return weights / weights.mean()
+
+
+def random_control_targets(genes: pd.Index, count: int) -> pd.Index:
+    """Draw one fixed set from the committed target order, independently of model seed."""
+    rng = np.random.default_rng(RANDOM_GENE_SEED)
+    positions = np.sort(rng.choice(len(genes), size=count, replace=False))
+    return genes[positions]
 
 
 def weighted_mse(prediction: torch.Tensor, target: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:
@@ -41,11 +50,15 @@ def weighted_mse(prediction: torch.Tensor, target: torch.Tensor, weights: torch.
 def checkpoint_matches(saved: dict, current: dict) -> bool:
     if saved == current:
         return True
-    # The original M0 trainer used the same update and can resume with the new script.
-    if saved.get("model") != "M0" or current["model"] != "M0":
+    # Earlier trainers used the same updates and can resume M0 and M1.
+    model = current["model"]
+    if saved.get("model") != model or model not in ("M0", "M1"):
         return False
     script = "scripts/train_deepdep.py"
-    if saved["code_hashes"].get(script) != UNWEIGHTED_TRAINER_SHA256:
+    compatible = {WEIGHTED_TRAINER_SHA256}
+    if model == "M0":
+        compatible.add(UNWEIGHTED_TRAINER_SHA256)
+    if saved["code_hashes"].get(script) not in compatible:
         return False
     code = {**saved["code_hashes"], script: current["code_hashes"][script]}
     return {**saved, "code_hashes": code} == current
@@ -109,11 +122,15 @@ def main() -> None:
     parser.add_argument("--max-epochs", type=int, default=MAX_EPOCHS)
     parser.add_argument("--selective-weight", type=int, choices=(1, 2, 5, 10), default=1,
                         help="relative weight for selective target genes (default: 1, standard DeepDEP)")
+    parser.add_argument("--random-gene-control", action="store_true",
+                        help="weight a fixed random gene set instead of the selective set (requires 2×)")
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--resume", action="store_true", help="resume from latest.pt in the output directory")
     args = parser.parse_args()
     if not 1 <= args.max_epochs <= MAX_EPOCHS or args.seed < 0:
         parser.error(f"max-epochs must be 1–{MAX_EPOCHS} and seed must be nonnegative")
+    if args.random_gene_control and args.selective_weight != 2:
+        parser.error("the random-gene control requires the chosen --selective-weight 2")
     if args.device == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is unavailable; select a GPU runtime and use CUDA-enabled PyTorch")
     if args.device == "mps" and not torch.backends.mps.is_available():
@@ -122,9 +139,14 @@ def main() -> None:
         parser.error(f"missing {WEIGHTS}; run scripts/prepare_deepdep_weights.py first")
 
     weighted = args.selective_weight > 1
-    model_id = "M1" if weighted else "M0"
+    if args.random_gene_control:
+        model_id = "A1"
+    else:
+        model_id = "M1" if weighted else "M0"
     results_dir = data.ROOT / "data" / "results"
-    model_dir = results_dir / "deepdep_m1" / f"weight{args.selective_weight}" if weighted else results_dir / "deepdep_m0"
+    model_dir = results_dir / f"deepdep_{model_id.lower()}"
+    if weighted:
+        model_dir /= f"weight{args.selective_weight}"
     output = args.output_dir or model_dir / f"seed{args.seed}"
     latest = output / "latest.pt"
     if args.resume and not latest.is_file():
@@ -155,8 +177,11 @@ def main() -> None:
     gene_features = torch.as_tensor(fingerprints.to_numpy(dtype=np.float32), device=device)
     y_train = torch.as_tensor(train_effect, device=device)
     gene_weights = None
+    boosted_targets = selective_targets
+    if args.random_gene_control:
+        boosted_targets = random_control_targets(train.columns, len(selective_targets))
     if weighted:
-        weights = selectivity_weights(train.columns, selective_targets, args.selective_weight)
+        weights = selectivity_weights(train.columns, boosted_targets, args.selective_weight)
         gene_weights = torch.as_tensor(weights, device=device)
 
     config = {
@@ -178,6 +203,9 @@ def main() -> None:
     if weighted:
         config["selective_weight"] = args.selective_weight
         config["selective_targets"] = len(selective_targets)
+    if args.random_gene_control:
+        config["random_gene_seed"] = RANDOM_GENE_SEED
+        config["weighted_targets"] = boosted_targets.tolist()
     model = ExpressionDeepDEP(WEIGHTS).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE, betas=(0.9, 0.999), eps=1e-8)
     history = []
@@ -201,7 +229,7 @@ def main() -> None:
     device_name = torch.cuda.get_device_name(device) if device.type == "cuda" else str(device)
     train_metric = "train_weighted_mse" if weighted else "train_mse"
     print(f"Training {model_id} on {device_name}: {len(observed):,} measured pairs per epoch, "
-          f"selective weight {args.selective_weight}×", flush=True)
+          f"target weight {args.selective_weight}×", flush=True)
     for epoch in range(len(history) + 1, args.max_epochs + 1):
         if len(history) - best_epoch >= PATIENCE:
             break
