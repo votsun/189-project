@@ -6,5 +6,8 @@ venv/
 data/
 *.pyc
 
+# Colab run exports
+/deepdep-seeds-190-193.zip
+
 # Planning file
 CRISPR_Project.md

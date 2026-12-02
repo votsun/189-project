@@ -42,7 +42,7 @@ All models predict the full target matrix from expression and use the same split
 | A1 | M1 with the weight given to a random gene set of the same size |  negative control |
 | A2 | M1 with a capped continuous NormLRT weight | secondary variant, validation only unless agreed |
 
-**Elastic Net.** Fit on standardized training expression, restricted to the 5,000 genes with the highest training-set variance. α and the L1 ratio are chosen per gene on the validation split from a fixed grid. Record runtime.
+**Elastic Net.** Select the 5,000 expression features with the highest training variance, then standardize using training means and scales. Fit each target on its measured training rows. Choose α ∈ {0.01, 0.03, 0.10} and L1 ratio ∈ {0.1, 0.5, 0.9} per target by masked validation MSE. Break ties by higher α, then higher L1 ratio. Report runtime, overall masked MSE, and mean per-line average precision on the same validation split as the other models.
 
 **DeepDEP fairness.** M0 and M1 share the architecture, inputs, optimizer, batch scheme, initialization seeds and number of tuning trials. The only difference is the loss weights. Each is trained with **5 seeds** The model is the paper's expression-only variant (Exp-DeepDEP): a TCGA-pretrained expression encoder (6,016 → 500 → 200 → 50) and a fingerprint encoder, merged by fully connected layers. Each (cell line, target gene) pair is one sample. Layer sizes and training settings not given in the paper must be taken from the Code Ocean code in Part 3 (`docs/model_inputs.md` §4). Report it as an *expression-only DeepDEP (Exp-DeepDEP) retrained on DepMap Q3 2026*, not a reproduction of the full published model.
 
@@ -86,7 +86,7 @@ Per-line and per-gene metrics are averaged with equal weight per line or gene, s
 
 ## 7. Model selection
 
-- Hyperparameters of every model are chosen on **validation** using the primary metric, with the same trial budget for M0 and M1.
+- Choose DeepDEP hyperparameters on **validation** using the primary metric, with the same trial budget for M0 and M1. B1 chooses its settings by per-target validation MSE and uses the primary metric for model comparison.
 - Validation overall MSE is reported for each chosen configuration. If M1 gains on the primary metric while losing more than 5% overall MSE relative to M0, present the result as a trade-off rather than an improvement.
 
 ## 8. Statistical analysis

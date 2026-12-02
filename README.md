@@ -44,6 +44,10 @@ The CPU pilot fits unweighted MSE on 64 batches of measured training pairs and s
 
 Run `pixi run --locked -e training deepdep-train --seed 189 --device cpu` for the full unweighted DeepDEP baseline. It visits every measured training pair each epoch, validates after every epoch, and stops after three epochs without improving validation MSE or at 100 epochs. It saves `latest.pt` after each epoch and exports `best.pt`, validation predictions and metrics to `data/results/deepdep_m0/seed189/`. Add `--resume` to continue that run. In a CUDA-enabled notebook environment, run `PYTHONPATH=src python scripts/train_deepdep.py --seed 189 --device cuda` from the project directory.
 
+Add `--selective-weight 2` to train the selectivity-weighted model with the same settings. This applies twice the weight to measured pairs involving selective targets and keeps the same validation metrics and stopping rule. Its results go to `data/results/deepdep_m1/weight2/seed189/`.
+
+Run `pixi run --locked -e training elastic-net` for the Elastic Net baseline. It tunes each target on the validation split and saves the fitted models, settings, validation predictions and metrics under `data/results/elastic_net/`.
+
 ## What is committed and what is generated
 
 | Output | Location | In Git? | How you get it |

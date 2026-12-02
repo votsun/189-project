@@ -47,10 +47,12 @@ deepdep-expression = "python scripts/build_deepdep_expression.py"
 
 [tool.pixi.feature.training.dependencies]
 pytorch = ">=2.10,<3"
+scikit-learn = ">=1.8,<2"
 
 [tool.pixi.feature.training.tasks]
 deepdep-pilot = "python scripts/run_deepdep_pilot.py"
 deepdep-train = "python scripts/train_deepdep.py"
+elastic-net = "python scripts/train_elastic_net.py"
 
 [tool.pixi.environments]
 training = ["training"]

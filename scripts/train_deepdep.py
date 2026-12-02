@@ -1,4 +1,4 @@
-"""Train one unweighted Exp-DeepDEP baseline with validation and checkpoints."""
+"""Train standard or selectivity-weighted Exp-DeepDEP on the committed split."""
 
 from __future__ import annotations
 
@@ -23,6 +23,32 @@ MAX_EPOCHS = 100
 PATIENCE = 3
 LEARNING_RATE = 0.001
 WEIGHTS = data.ROOT / "data" / "external" / "deepdep_tcga_expression_encoder.npz"
+UNWEIGHTED_TRAINER_SHA256 = "730f0009579a78205c829da76666d24edf3aba967e1404fd83e00bafef00df6d"
+
+
+def selectivity_weights(genes: pd.Index, selective: pd.Index, multiplier: int) -> np.ndarray:
+    eligible = genes.isin(selective)
+    if not eligible.any() or eligible.all():
+        raise ValueError("Weighted training requires both selective and nonselective targets")
+    weights = np.where(eligible, multiplier, 1).astype(np.float32)
+    return weights / weights.mean()
+
+
+def weighted_mse(prediction: torch.Tensor, target: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:
+    return ((prediction - target).square() * weights).sum() / weights.sum()
+
+
+def checkpoint_matches(saved: dict, current: dict) -> bool:
+    if saved == current:
+        return True
+    # The original M0 trainer used the same update and can resume with the new script.
+    if saved.get("model") != "M0" or current["model"] != "M0":
+        return False
+    script = "scripts/train_deepdep.py"
+    if saved["code_hashes"].get(script) != UNWEIGHTED_TRAINER_SHA256:
+        return False
+    code = {**saved["code_hashes"], script: current["code_hashes"][script]}
+    return {**saved, "code_hashes": code} == current
 
 
 def save_checkpoint(state: dict, path: Path) -> None:
@@ -36,24 +62,35 @@ def save_checkpoint(state: dict, path: Path) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def train_epoch(model, optimizer, x, fingerprints, effects, observed, seed, epoch) -> float:
+def train_epoch(model, optimizer, x, fingerprints, effects, observed, seed, epoch, gene_weights=None) -> float:
     model.train()
     # The epoch number makes the shuffle reproducible after resuming a checkpoint.
     order = np.random.default_rng([seed, epoch]).permutation(observed)
     order = torch.as_tensor(order, device=x.device)
     n_genes = len(fingerprints)
     squared_error = torch.zeros((), device=x.device)
+    epoch_weight = torch.zeros((), device=x.device) if gene_weights is not None else len(observed)
+    loss_name = "weighted MSE" if gene_weights is not None else "MSE"
     for i, pairs in enumerate(order.split(BATCH_SIZE), 1):
         lines, genes = pairs // n_genes, pairs % n_genes
         optimizer.zero_grad(set_to_none=True)
-        loss = mse_loss(model(x[lines], fingerprints[genes]), effects[pairs])
+        prediction, target = model(x[lines], fingerprints[genes]), effects[pairs]
+        if gene_weights is None:
+            loss = mse_loss(prediction, target)
+            batch_weight = len(pairs)
+        else:
+            batch_weights = gene_weights[genes]
+            loss = weighted_mse(prediction, target, batch_weights)
+            batch_weight = batch_weights.sum()
+            epoch_weight += batch_weight
         loss.backward()
         optimizer.step()
-        squared_error += loss.detach() * len(pairs)
+        squared_error += loss.detach() * batch_weight
         if i % 1000 == 0:
-            print(f"  batch {i}: MSE {loss.detach().item():.4f}", flush=True)
+            print(f"  batch {i}: {loss_name} {loss.detach().item():.4f}", flush=True)
 
-    epoch_mse = squared_error.item() / len(observed)
+    denominator = epoch_weight.item() if gene_weights is not None else epoch_weight
+    epoch_mse = squared_error.item() / denominator
     if not np.isfinite(epoch_mse):
         raise RuntimeError(f"Nonfinite training MSE at epoch {epoch}; previous checkpoint retained")
     return epoch_mse
@@ -70,6 +107,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=data.DEFAULT_SEED)
     parser.add_argument("--device", choices=("cpu", "cuda", "mps"), default="cpu")
     parser.add_argument("--max-epochs", type=int, default=MAX_EPOCHS)
+    parser.add_argument("--selective-weight", type=int, choices=(1, 2, 5, 10), default=1,
+                        help="relative weight for selective target genes (default: 1, standard DeepDEP)")
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--resume", action="store_true", help="resume from latest.pt in the output directory")
     args = parser.parse_args()
@@ -82,7 +121,11 @@ def main() -> None:
     if not WEIGHTS.is_file():
         parser.error(f"missing {WEIGHTS}; run scripts/prepare_deepdep_weights.py first")
 
-    output = args.output_dir or data.ROOT / "data" / "results" / "deepdep_m0" / f"seed{args.seed}"
+    weighted = args.selective_weight > 1
+    model_id = "M1" if weighted else "M0"
+    results_dir = data.ROOT / "data" / "results"
+    model_dir = results_dir / "deepdep_m1" / f"weight{args.selective_weight}" if weighted else results_dir / "deepdep_m0"
+    output = args.output_dir or model_dir / f"seed{args.seed}"
     latest = output / "latest.pt"
     if args.resume and not latest.is_file():
         parser.error(f"no checkpoint to resume at {latest}")
@@ -111,9 +154,13 @@ def main() -> None:
     x_validation = torch.as_tensor(expression.loc[validation.index].to_numpy(dtype=np.float32), device=device)
     gene_features = torch.as_tensor(fingerprints.to_numpy(dtype=np.float32), device=device)
     y_train = torch.as_tensor(train_effect, device=device)
+    gene_weights = None
+    if weighted:
+        weights = selectivity_weights(train.columns, selective_targets, args.selective_weight)
+        gene_weights = torch.as_tensor(weights, device=device)
 
     config = {
-        "model": "M0", "seed": args.seed, "split_seed": data.DEFAULT_SEED,
+        "model": model_id, "seed": args.seed, "split_seed": data.DEFAULT_SEED,
         "batch_size": BATCH_SIZE, "learning_rate": LEARNING_RATE, "patience": PATIENCE,
         "input_hashes": {
             str(path.relative_to(data.ROOT)): sha256(path) for path in (
@@ -128,13 +175,16 @@ def main() -> None:
             "scripts/train_deepdep.py", "src/depsel/deepdep.py", "src/depsel/data.py", "src/depsel/evaluation.py",
         ]),
     }
+    if weighted:
+        config["selective_weight"] = args.selective_weight
+        config["selective_targets"] = len(selective_targets)
     model = ExpressionDeepDEP(WEIGHTS).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE, betas=(0.9, 0.999), eps=1e-8)
     history = []
     best_epoch, best_mse, best_model = 0, float("inf"), None
     if args.resume:
         state = torch.load(latest, map_location="cpu", weights_only=True)
-        if state["config"] != config:
+        if not checkpoint_matches(state["config"], config):
             parser.error("checkpoint configuration, data or code differs from this run")
         if args.max_epochs < len(state["history"]):
             parser.error("max-epochs cannot be lower than the number of completed epochs")
@@ -149,17 +199,20 @@ def main() -> None:
         output.mkdir(parents=True, exist_ok=False)
 
     device_name = torch.cuda.get_device_name(device) if device.type == "cuda" else str(device)
-    print(f"Training on {device_name}: {len(observed):,} measured pairs per epoch", flush=True)
+    train_metric = "train_weighted_mse" if weighted else "train_mse"
+    print(f"Training {model_id} on {device_name}: {len(observed):,} measured pairs per epoch, "
+          f"selective weight {args.selective_weight}×", flush=True)
     for epoch in range(len(history) + 1, args.max_epochs + 1):
         if len(history) - best_epoch >= PATIENCE:
             break
         print(f"Epoch {epoch}/{args.max_epochs}", flush=True)
         started = perf_counter()
-        train_mse = train_epoch(model, optimizer, x_train, gene_features, y_train, observed, args.seed, epoch)
+        train_mse = train_epoch(model, optimizer, x_train, gene_features, y_train, observed, args.seed, epoch,
+                                gene_weights)
         predictions = predict_validation(model, x_validation, gene_features, validation)
         metrics = validation_metrics(predictions, validation, probabilities, selective_targets)
         history.append({
-            "epoch": epoch, "train_mse": train_mse, "validation": metrics,
+            "epoch": epoch, train_metric: train_mse, "validation": metrics,
             "seconds": perf_counter() - started, "device": device_name,
         })
         if metrics["masked_mse"] < best_mse:
@@ -169,12 +222,12 @@ def main() -> None:
             "config": config, "history": history, "best_epoch": best_epoch, "best_model": best_model,
             "model": model.state_dict(), "optimizer": optimizer.state_dict(),
         }, latest)
-        print(f"  train MSE {train_mse:.5f}, validation MSE {metrics['masked_mse']:.5f}, "
+        print(f"  {train_metric} {train_mse:.5f}, validation MSE {metrics['masked_mse']:.5f}, "
               f"validation AP {metrics['mean_per_line_ap']}, best epoch {best_epoch}", flush=True)
 
     model.load_state_dict(best_model)
     predictions = predict_validation(model, x_validation, gene_features, validation)
-    predictions.to_parquet(output / "M0_validation.parquet")
+    predictions.to_parquet(output / f"{model_id}_validation.parquet")
     save_checkpoint({"config": config, "epoch": best_epoch, "model": best_model}, output / "best.pt")
     report = {
         "config": config, "split": "validation", "max_epochs": args.max_epochs,

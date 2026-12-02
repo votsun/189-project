@@ -1,9 +1,21 @@
+from pathlib import Path
+import runpy
+
 import numpy as np
+import pandas as pd
 import pytest
 
 torch = pytest.importorskip("torch", reason="PyTorch is installed in the training environment")
 
 from depsel.deepdep import ExpressionDeepDEP
+
+
+def test_selective_weights_follow_gene_order_and_normalize_the_loss():
+    trainer = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/train_deepdep.py"))
+    weights = trainer["selectivity_weights"](pd.Index(["A", "B", "C"]), pd.Index(["C", "A"]), 2)
+    np.testing.assert_allclose(weights, [1.2, 0.6, 1.2])
+    loss = trainer["weighted_mse"](torch.tensor([2., 1., 3.]), torch.zeros(3), torch.from_numpy(weights))
+    assert loss.item() == pytest.approx((2 * 4 + 1 + 2 * 9) / 5)
 
 
 def test_pretrained_encoder_and_matrix_prediction(tmp_path):
