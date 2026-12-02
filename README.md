@@ -31,6 +31,8 @@ The split, the selectivity results and the model inputs are committed, so you **
 
 Models then load all data through `depsel.data` (see `docs/model_inputs.md`).
 
+Run `pixi run python scripts/run_mean_baselines.py` to fit the gene and lineage means on the training split. Validation predictions and metrics go to `data/results/mean_baselines/`.
+
 ## What is committed and what is generated
 
 | Output | Location | In Git? | How you get it |

@@ -66,13 +66,21 @@ From the paper (Chiu et al., *Sci. Adv.* 2021, 7:eabh1275; open access at <https
 - ReLU activations, MSE loss, Adam optimizer, Keras.
 - An **expression-only model (Exp-DeepDEP)** is reported to perform comparably to the full model. Pretraining raised the mean per-gene correlation from 0.08 to 0.18.
 
-Not yet verified, because the Code Ocean capsule (<https://codeocean.com/capsule/7914207/tree/v1>) refuses automated access:
+The downloaded [Code Ocean v1 capsule](https://codeocean.com/capsule/7914207/tree/v1) confirms the expression-only configuration in `code/TrainNewModel.py`, lines 160–191 (ZIP SHA-256 `e8bba645a76d63295ddd6ca6babdf46d99cbd7041ffbc911d81c96801eb7518f`).
 
-- the fingerprint-encoder and prediction-layer sizes;
-- learning rate, batch size, epochs and early-stopping rule;
-- the exact pretrained-weight files.
+- The CGP fingerprint encoder is 3,115 → 1,000 → 100 → 50. The concatenated expression and fingerprint encodings feed a 100 → 250 → 250 → 1 prediction network. The newly initialized layers use He uniform initialization.
+- The demo runs up to 100 epochs with batches of 500 pairs, shuffled each epoch. Early stopping monitors validation MSE with patience 3 and minimum delta 0. The capsule uses [Keras 1.2.2 Adam defaults](https://raw.githubusercontent.com/keras-team/keras/1.2.2/keras/optimizers.py), including a learning rate of 0.001.
+- The expression encoder takes the first three layers from `data/premodel_tcga_exp_500_200_50.pickle` and fine-tunes them. The code export omits this file, so obtain it separately from the capsule's `data/` directory. It contains weights from TCGA pretraining. The published `.h5` prediction models also contain weights fitted on the authors' cell-line dataset.
 
-The first Part 3 task is to download the capsule from a browser (or the `.h5` models linked from <https://github.com/chenlabgccri/DeepDEP>) and check those details against the code. The inputs here do not need to change for that: the model reads `load_expression("deepdep")` and `load_fingerprints()`.
+Prepare the local encoder file from the downloaded weights:
+
+```bash
+pixi run python scripts/prepare_deepdep_weights.py ~/Downloads/premodel_tcga_exp_500_200_50.pickle
+```
+
+The converter checks the SHA-256 of the verified download and all six autoencoder layers. It writes the three encoder layers to `data/external/deepdep_tcga_expression_encoder.npz`, which can be loaded with `np.load(..., allow_pickle=False)`. Kernels retain the original Keras shape `(input_dim, output_dim)`.
+
+For Part 3, retrain on the committed DepMap split through `load_expression("deepdep")` and `load_fingerprints()`. Use the capsule as the reference for the architecture and initialization. Its demo runner uses a different dataset and split and evaluates test data during the run.
 
 **Pair construction is left to the model code.** With 893 training lines × 4,100 targets there are up to 3.66 million (line, gene) training pairs, minus missing targets. Pairs are best formed on the fly from the two matrices rather than written to disk.
 
