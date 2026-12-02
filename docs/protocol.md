@@ -121,3 +121,33 @@ Check each item before the final test run, and record the result in the Part 4 r
 - Chronos gene effect and dependency probabilities are produced by DepMap from the whole released cohort. Some cross-line coupling is therefore inherent in the targets, and we cannot remove it.
 - Pan-cancer stratified splitting means every test lineage is also present in training (except the three train-only lineages). Results measure generalization to new lines of known cancer types, not to unseen cancer types.
 - CRISPR dependency is not drug-target validation, and selectivity here is relative to other cancer lines, not to normal tissue.
+
+## 11. Post hoc analyses
+
+Everything in this section was planned **after** the locked test results (`results/metrics.json`) were seen. It does not change §4–§8 or the primary result, and it is reported separately as post hoc.
+
+**Motivation.** Elastic Net (B1) beat M0 and M1 on every test metric and in every stratum, and M0 was barely better than the per-gene mean (B0). Training-only checks (`pixi run -e training hypotheses`, `results/tables/hypotheses.md`) point to two causes:
+
+- **Gene representation.** On the same 50 expression components, forcing each gene's coefficients to be a function of its CGP fingerprint lowered the 5-fold training CV correlation for 86% of targets, compared with free per-gene coefficients.
+- **Stopping rule.** The locked runs stopped after 3 epochs without improvement in overall validation MSE, which mostly rewards getting gene means right. Best epochs were 3–15.
+- **Pretrained encoder bottleneck.** Found after merging the tracked predictions. In the published TCGA encoder, only **4 of the 50 bottleneck units are ever nonzero**, on TCGA (the pretraining data, 8,238 tumours), on DeepDEP's 2018 CCLE lines and on our training lines alike. This is a property of the published weights, not of our port or of DepMap inputs. During fine-tuning, these few units can switch off entirely. **4 of the 15 locked checkpoints** (M0 seeds 189 and 193, M1 seed 189, A1 seed 189) predict the same value for every line in both validation and test. Their test AP (0.544–0.546) is below the gene-mean baseline B0 (0.547). Leaving them out raises test AP only slightly (M0 0.554 → 0.559, M1 0.557 → 0.560), still far below B1 (0.614). The locked results stay as they are. `compare-validation` flags collapsed runs. The embedding variants keep this encoder, so E0 vs M0 isolates the gene representation but inherits the bottleneck.
+
+**Variants.** These use `scripts/train_deepdep.py` with `--gene-input embedding`, implemented in `src/depsel/deepdep_embedding.py`. The CGP fingerprint encoder is replaced by a trainable 50-d embedding per target gene, the same size as the fingerprint encoder's output. The expression encoder, TCGA pretraining, predictor, optimizer, batch scheme and loss are unchanged. For a given seed, the predictor starts from the same weights as M0.
+
+| ID | Model |
+| --- | --- |
+| E0 | M0 with a learned gene embedding |
+| E1 | E0 with the 2× selectivity weighting of M1 |
+| EA1 | E0 with the 2× random-gene weighting of A1 |
+
+`--encoder-init random` replaces the TCGA encoder weights with He-uniform random weights. The model ID gets an `R` suffix, for example E0R. Quick 12-epoch runs of E0 and E0R at seed 189 both collapsed, with no active bottleneck units and predictions identical for every line. Training dynamics cause the collapse, not the pretrained weights or the gene representation (`docs/deepdep_paper_issues.md`). Standardized expression (`--standardize-expression`) and a mean-start output (`--output-init mean`) did not prevent the collapse. Adding a LeakyReLU bottleneck (`--bottleneck-activation leaky`) did: a 12-epoch E0R with all three reached validation AP 0.563, against 0.560 for B0-L and 0.613 for B1 (`docs/deepdep_paper_issues.md` §6). Step 1 below therefore uses this stabilized configuration for both arms: M0R with fingerprints vs E0R with the embedding, seeds 189–193, up to 100 epochs.
+
+The stopping rule is a separate factor, set with `--patience` (default 3) and `--select-on mse|ap` (default `mse`). The default keeps the locked rule. `--select-on ap` stops on, and keeps the epoch with, the best validation mean per-line AP, the primary metric.
+
+**Order of analyses.** All run on **validation only**, with seeds 189–193 and the locked metric settings, scored by `pixi run -e training compare-validation`:
+
+1. Representation: E0 vs M0 under the locked stopping rule.
+2. Stopping rule: M0 and E0 with patience 10 and `--select-on ap`. This separates the two causes.
+3. Selectivity weighting with a learned embedding: E1 vs E0, with EA1 as the control.
+
+**Test split.** The test split may be scored for these variants only if both partners agree beforehand, after the configuration is committed. Such a result is reported as post hoc and exploratory, next to the locked primary result, never in place of it. The evaluation lock (`docs/final_evaluation.json`, `scripts/evaluate_final.py`) and the code it hashes, including `src/depsel/deepdep.py`, are not modified.

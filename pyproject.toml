@@ -57,6 +57,7 @@ deepdep-pilot = "python scripts/run_deepdep_pilot.py"
 deepdep-train = "python scripts/train_deepdep.py"
 elastic-net = "python scripts/train_elastic_net.py"
 hypotheses = "python src/visualization/hypotheses.py"
+compare-validation = "python scripts/compare_validation.py"
 
 [tool.pixi.environments]
 training = ["training"]

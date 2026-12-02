@@ -1,0 +1,1631 @@
+{
+  "split": "validation",
+  "post_hoc": true,
+  "challenger": "E0R",
+  "reference": "M0",
+  "runs": {
+    "E0R": [
+      "results/deepdep_e0r/quick_std_mean_leaky_seed189"
+    ],
+    "M0": [
+      "results/final_evaluation_validation/M0_seed189_validation.parquet"
+    ]
+  },
+  "seeds": {
+    "E0R": [
+      {
+        "seed": 189,
+        "best_epoch": 10,
+        "epochs_completed": 12,
+        "patience": 3,
+        "select_on": "mse",
+        "constant_across_lines": false
+      }
+    ],
+    "M0": [
+      {
+        "seed": 189,
+        "best_epoch": 15,
+        "epochs_completed": null,
+        "patience": 3,
+        "select_on": "mse",
+        "constant_across_lines": true
+      }
+    ]
+  },
+  "metric_settings": {
+    "positive_probability": 0.5,
+    "precision_k": 20,
+    "minimum_gene_positives": 3,
+    "minimum_stratum_lines": 5,
+    "normlrt_quartiles": [
+      127.8238553128763,
+      172.49222465398802,
+      258.3526217395507
+    ],
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 189
+  },
+  "overall": {
+    "lines": 192,
+    "lines_without_selective_positives": 0,
+    "selective_genes": 1547,
+    "selective_genes_excluded_from_correlation": 291,
+    "models": {
+      "B0": {
+        "metrics": {
+          "mean_per_line_ap": 0.5325101697855111,
+          "masked_mse": 0.08784982331991546,
+          "masked_mae": 0.20998688262895737,
+          "selective_masked_mse": 0.052679324306379685,
+          "precision_at_20": 0.7669270833333335,
+          "per_line_pearson": 0.904537274306358,
+          "selective_per_line_pearson": 0.6071188168947895,
+          "selective_per_gene_pearson": null
+        },
+        "per_seed_ap": [
+          0.5325101697855111
+        ],
+        "ap_seed_sd": null
+      },
+      "B0-L": {
+        "metrics": {
+          "mean_per_line_ap": 0.5594683739923622,
+          "masked_mse": 0.08555828188304275,
+          "masked_mae": 0.2083177208715557,
+          "selective_masked_mse": 0.05021355562687713,
+          "precision_at_20": 0.8002604166666663,
+          "per_line_pearson": 0.9071270999614335,
+          "selective_per_line_pearson": 0.6299711334988227,
+          "selective_per_gene_pearson": 0.17390817908020056
+        },
+        "per_seed_ap": [
+          0.5594683739923622
+        ],
+        "ap_seed_sd": null
+      },
+      "B1": {
+        "metrics": {
+          "mean_per_line_ap": 0.6133101704700287,
+          "masked_mse": 0.07850694421803507,
+          "masked_mae": 0.2005902547429313,
+          "selective_masked_mse": 0.04482557626226153,
+          "precision_at_20": 0.8580729166666671,
+          "per_line_pearson": 0.91507405368143,
+          "selective_per_line_pearson": 0.6784900851147914,
+          "selective_per_gene_pearson": 0.3110014812855886
+        },
+        "per_seed_ap": [
+          0.6133101704700287
+        ],
+        "ap_seed_sd": null
+      },
+      "M0": {
+        "metrics": {
+          "mean_per_line_ap": 0.5315832071527067,
+          "masked_mse": 0.08862891906105845,
+          "masked_mae": 0.21104685908000015,
+          "selective_masked_mse": 0.052935794245125345,
+          "precision_at_20": 0.7794270833333335,
+          "per_line_pearson": 0.9036457077639904,
+          "selective_per_line_pearson": 0.604646052152795,
+          "selective_per_gene_pearson": null
+        },
+        "per_seed_ap": [
+          0.5315832071527067
+        ],
+        "ap_seed_sd": null
+      },
+      "E0R": {
+        "metrics": {
+          "mean_per_line_ap": 0.5632027784761482,
+          "masked_mse": 0.08454047038285599,
+          "masked_mae": 0.2070887892923422,
+          "selective_masked_mse": 0.05024282184761077,
+          "precision_at_20": 0.8127604166666661,
+          "per_line_pearson": 0.9085507230210444,
+          "selective_per_line_pearson": 0.6304187583670621,
+          "selective_per_gene_pearson": 0.19734008191813826
+        },
+        "per_seed_ap": [
+          0.5632027784761482
+        ],
+        "ap_seed_sd": null
+      }
+    },
+    "comparisons": {
+      "E0R_minus_B0-L": {
+        "mean_per_line_ap": {
+          "difference": 0.0037344044837860357,
+          "ci95": [
+            -0.0038304740382581275,
+            0.011549891706355947
+          ]
+        },
+        "masked_mse": {
+          "difference": -0.0010178115001867605,
+          "ci95": [
+            -0.002163751906678247,
+            5.129321535439278e-05
+          ]
+        },
+        "masked_mae": {
+          "difference": -0.0012289315792134992,
+          "ci95": [
+            -0.002444553182345295,
+            -8.346826669174747e-05
+          ]
+        },
+        "selective_masked_mse": {
+          "difference": 2.9266220733646653e-05,
+          "ci95": [
+            -0.0007850138607625468,
+            0.0007863776458410195
+          ]
+        },
+        "precision_at_20": {
+          "difference": 0.012499999999999845,
+          "ci95": [
+            -0.0015625000000003553,
+            0.02708333333333313
+          ]
+        },
+        "per_line_pearson": {
+          "difference": 0.0014236230596109678,
+          "ci95": [
+            0.0002272935596719539,
+            0.002727136166439403
+          ]
+        },
+        "selective_per_line_pearson": {
+          "difference": 0.0004476248682393491,
+          "ci95": [
+            -0.005780191184606184,
+            0.007043819775952273
+          ]
+        },
+        "selective_per_gene_pearson": {
+          "difference": 0.023431902837937696,
+          "ci95": [
+            0.004555388137676754,
+            0.041573545426845215
+          ]
+        }
+      },
+      "E0R_minus_B0": {
+        "mean_per_line_ap": {
+          "difference": 0.030692608690637058,
+          "ci95": [
+            0.02382997648592992,
+            0.03768374946487015
+          ]
+        },
+        "masked_mse": {
+          "difference": -0.003309352937059473,
+          "ci95": [
+            -0.004614926830725086,
+            -0.0021093752635065444
+          ]
+        },
+        "masked_mae": {
+          "difference": -0.0028980933366151707,
+          "ci95": [
+            -0.004058075107310239,
+            -0.0018072611520972123
+          ]
+        },
+        "selective_masked_mse": {
+          "difference": -0.002436502458768912,
+          "ci95": [
+            -0.0032625306994770657,
+            -0.0016896968289306434
+          ]
+        },
+        "precision_at_20": {
+          "difference": 0.045833333333332615,
+          "ci95": [
+            0.030468750000000044,
+            0.060677083333333326
+          ]
+        },
+        "per_line_pearson": {
+          "difference": 0.004013448714686452,
+          "ci95": [
+            0.0026884899508473337,
+            0.005463550711231829
+          ]
+        },
+        "selective_per_line_pearson": {
+          "difference": 0.023299941472272545,
+          "ci95": [
+            0.017762454020416277,
+            0.029130183278666375
+          ]
+        },
+        "selective_per_gene_pearson": {
+          "difference": null,
+          "ci95": null
+        }
+      },
+      "E0R_minus_M0": {
+        "mean_per_line_ap": {
+          "difference": 0.03161957132344151,
+          "ci95": [
+            0.024843462019577257,
+            0.03859661979551271
+          ]
+        },
+        "masked_mse": {
+          "difference": -0.004088448678202461,
+          "ci95": [
+            -0.0053763994417972034,
+            -0.002905621854097278
+          ]
+        },
+        "masked_mae": {
+          "difference": -0.003958069787657947,
+          "ci95": [
+            -0.005109286135302575,
+            -0.0028798286471676524
+          ]
+        },
+        "selective_masked_mse": {
+          "difference": -0.0026929723975145717,
+          "ci95": [
+            -0.003525578768850403,
+            -0.001936089018982283
+          ]
+        },
+        "precision_at_20": {
+          "difference": 0.03333333333333255,
+          "ci95": [
+            0.01822916666666674,
+            0.04843749999999991
+          ]
+        },
+        "per_line_pearson": {
+          "difference": 0.004905015257054002,
+          "ci95": [
+            0.0036007336069637133,
+            0.006338420956706933
+          ]
+        },
+        "selective_per_line_pearson": {
+          "difference": 0.025772706214267083,
+          "ci95": [
+            0.020242584864730913,
+            0.031652942540357415
+          ]
+        },
+        "selective_per_gene_pearson": {
+          "difference": null,
+          "ci95": null
+        }
+      },
+      "E0R_minus_B1": {
+        "mean_per_line_ap": {
+          "difference": -0.05010739199388048,
+          "ci95": [
+            -0.05560070810784816,
+            -0.044700379894967994
+          ]
+        },
+        "masked_mse": {
+          "difference": 0.006033526164820918,
+          "ci95": [
+            0.005413961410983418,
+            0.006664950280592957
+          ]
+        },
+        "masked_mae": {
+          "difference": 0.006498534549410906,
+          "ci95": [
+            0.005836016953889479,
+            0.007181173723471085
+          ]
+        },
+        "selective_masked_mse": {
+          "difference": 0.005417245585349242,
+          "ci95": [
+            0.004840479774359079,
+            0.0060259871884307935
+          ]
+        },
+        "precision_at_20": {
+          "difference": -0.04531250000000098,
+          "ci95": [
+            -0.059635416666666385,
+            -0.031510416666667096
+          ]
+        },
+        "per_line_pearson": {
+          "difference": -0.006523330660385573,
+          "ci95": [
+            -0.0072045596835114386,
+            -0.005856490642961118
+          ]
+        },
+        "selective_per_line_pearson": {
+          "difference": -0.04807132674772929,
+          "ci95": [
+            -0.0527970103769295,
+            -0.043530230543261314
+          ]
+        },
+        "selective_per_gene_pearson": {
+          "difference": -0.11366139936745032,
+          "ci95": [
+            -0.12335645500094425,
+            -0.10149367056034486
+          ]
+        }
+      }
+    }
+  },
+  "selective_normlrt_quartile": {
+    "Q1": {
+      "lines": 192,
+      "lines_without_selective_positives": 0,
+      "selective_genes": 387,
+      "selective_genes_excluded_from_correlation": 61,
+      "models": {
+        "B0": {
+          "metrics": {
+            "mean_per_line_ap": 0.5911878025626714,
+            "masked_mse": 0.04663070308166039,
+            "masked_mae": 0.15415857544731199,
+            "selective_masked_mse": 0.04663070308166039,
+            "precision_at_20": 0.7455729166666668,
+            "per_line_pearson": 0.6310424264825657,
+            "selective_per_line_pearson": 0.6310424264825657,
+            "selective_per_gene_pearson": null
+          },
+          "per_seed_ap": [
+            0.5911878025626714
+          ],
+          "ap_seed_sd": null
+        },
+        "B0-L": {
+          "metrics": {
+            "mean_per_line_ap": 0.6056567757680315,
+            "masked_mse": 0.04528538714173137,
+            "masked_mae": 0.15301326599031828,
+            "selective_masked_mse": 0.04528538714173137,
+            "precision_at_20": 0.7580729166666668,
+            "per_line_pearson": 0.6449325441403196,
+            "selective_per_line_pearson": 0.6449325441403196,
+            "selective_per_gene_pearson": 0.14585634288678515
+          },
+          "per_seed_ap": [
+            0.6056567757680315
+          ],
+          "ap_seed_sd": null
+        },
+        "B1": {
+          "metrics": {
+            "mean_per_line_ap": 0.6375566862369109,
+            "masked_mse": 0.04204433482245774,
+            "masked_mae": 0.148245568674255,
+            "selective_masked_mse": 0.04204433482245774,
+            "precision_at_20": 0.7812499999999994,
+            "per_line_pearson": 0.6753946847901705,
+            "selective_per_line_pearson": 0.6753946847901705,
+            "selective_per_gene_pearson": 0.26014213049128854
+          },
+          "per_seed_ap": [
+            0.6375566862369109
+          ],
+          "ap_seed_sd": null
+        },
+        "M0": {
+          "metrics": {
+            "mean_per_line_ap": 0.5888642469282331,
+            "masked_mse": 0.046946861573637595,
+            "masked_mae": 0.1548883821856027,
+            "selective_masked_mse": 0.046946861573637595,
+            "precision_at_20": 0.7388020833333334,
+            "per_line_pearson": 0.6277690418673667,
+            "selective_per_line_pearson": 0.6277690418673667,
+            "selective_per_gene_pearson": null
+          },
+          "per_seed_ap": [
+            0.5888642469282331
+          ],
+          "ap_seed_sd": null
+        },
+        "E0R": {
+          "metrics": {
+            "mean_per_line_ap": 0.6085550612562519,
+            "masked_mse": 0.0453257213422933,
+            "masked_mae": 0.15263817089046378,
+            "selective_masked_mse": 0.0453257213422933,
+            "precision_at_20": 0.7687499999999999,
+            "per_line_pearson": 0.6453434734832364,
+            "selective_per_line_pearson": 0.6453434734832364,
+            "selective_per_gene_pearson": 0.16598372002963963
+          },
+          "per_seed_ap": [
+            0.6085550612562519
+          ],
+          "ap_seed_sd": null
+        }
+      },
+      "comparisons": {
+        "E0R_minus_B0-L": {
+          "mean_per_line_ap": {
+            "difference": 0.0028982854882204645,
+            "ci95": [
+              -0.0036580060759381387,
+              0.00968685626213208
+            ]
+          },
+          "masked_mse": {
+            "difference": 4.0334200561924216e-05,
+            "ci95": [
+              -0.0005556045965152683,
+              0.0006002635783983969
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.0003750950998545055,
+            "ci95": [
+              -0.0012428108763096809,
+              0.0004755208831805753
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": 4.0334200561924216e-05,
+            "ci95": [
+              -0.0005556045965152683,
+              0.0006002635783983969
+            ]
+          },
+          "precision_at_20": {
+            "difference": 0.01067708333333317,
+            "ci95": [
+              -0.0005208333333331927,
+              0.022135416666667296
+            ]
+          },
+          "per_line_pearson": {
+            "difference": 0.00041092934291675487,
+            "ci95": [
+              -0.00431879849401923,
+              0.005398093567130387
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": 0.00041092934291675487,
+            "ci95": [
+              -0.00431879849401923,
+              0.005398093567130387
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": 0.02012737714285448,
+            "ci95": [
+              -6.882547615064058e-05,
+              0.039362015116357126
+            ]
+          }
+        },
+        "E0R_minus_B0": {
+          "mean_per_line_ap": {
+            "difference": 0.017367258693580467,
+            "ci95": [
+              0.010441949458034235,
+              0.02424199348800061
+            ]
+          },
+          "masked_mse": {
+            "difference": -0.001304981739367092,
+            "ci95": [
+              -0.0019313477782382869,
+              -0.0007198305381222058
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.0015204045568482094,
+            "ci95": [
+              -0.002367361404149247,
+              -0.0006888081315260108
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": -0.001304981739367092,
+            "ci95": [
+              -0.0019313477782382869,
+              -0.0007198305381222058
+            ]
+          },
+          "precision_at_20": {
+            "difference": 0.023177083333333126,
+            "ci95": [
+              0.012239583333334072,
+              0.03437499999999949
+            ]
+          },
+          "per_line_pearson": {
+            "difference": 0.014301047000670697,
+            "ci95": [
+              0.009683441877120339,
+              0.019062362251862613
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": 0.014301047000670697,
+            "ci95": [
+              0.009683441877120339,
+              0.019062362251862613
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": null,
+            "ci95": null
+          }
+        },
+        "E0R_minus_M0": {
+          "mean_per_line_ap": {
+            "difference": 0.01969081432801878,
+            "ci95": [
+              0.012601944179550415,
+              0.026804076751059204
+            ]
+          },
+          "masked_mse": {
+            "difference": -0.001621140231344298,
+            "ci95": [
+              -0.0022444215736907138,
+              -0.0010359031714981867
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.0022502112951389153,
+            "ci95": [
+              -0.0030972221671546835,
+              -0.0014272660472252115
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": -0.001621140231344298,
+            "ci95": [
+              -0.0022444215736907138,
+              -0.0010359031714981867
+            ]
+          },
+          "precision_at_20": {
+            "difference": 0.02994791666666652,
+            "ci95": [
+              0.019531249999999774,
+              0.04114583333333277
+            ]
+          },
+          "per_line_pearson": {
+            "difference": 0.01757443161586969,
+            "ci95": [
+              0.01294507709271146,
+              0.02231572354391713
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": 0.01757443161586969,
+            "ci95": [
+              0.01294507709271146,
+              0.02231572354391713
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": null,
+            "ci95": null
+          }
+        },
+        "E0R_minus_B1": {
+          "mean_per_line_ap": {
+            "difference": -0.029001624980658947,
+            "ci95": [
+              -0.03405915041007239,
+              -0.023910334106014033
+            ]
+          },
+          "masked_mse": {
+            "difference": 0.003281386519835554,
+            "ci95": [
+              0.0028727317280246817,
+              0.003702955396457576
+            ]
+          },
+          "masked_mae": {
+            "difference": 0.0043926022162087686,
+            "ci95": [
+              0.003826069912179987,
+              0.004963488128019446
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": 0.003281386519835554,
+            "ci95": [
+              0.0028727317280246817,
+              0.003702955396457576
+            ]
+          },
+          "precision_at_20": {
+            "difference": -0.012499999999999512,
+            "ci95": [
+              -0.0218750000000002,
+              -0.0028645833333330595
+            ]
+          },
+          "per_line_pearson": {
+            "difference": -0.03005121130693411,
+            "ci95": [
+              -0.03371817697658159,
+              -0.02648655006506708
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": -0.03005121130693411,
+            "ci95": [
+              -0.03371817697658159,
+              -0.02648655006506708
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": -0.09415841046164891,
+            "ci95": [
+              -0.10682086266662844,
+              -0.0809132448688678
+            ]
+          }
+        }
+      }
+    },
+    "Q2": {
+      "lines": 192,
+      "lines_without_selective_positives": 0,
+      "selective_genes": 387,
+      "selective_genes_excluded_from_correlation": 79,
+      "models": {
+        "B0": {
+          "metrics": {
+            "mean_per_line_ap": 0.6023745801254565,
+            "masked_mse": 0.05244272341854848,
+            "masked_mae": 0.1595445443903013,
+            "selective_masked_mse": 0.05244272341854848,
+            "precision_at_20": 0.7632812499999998,
+            "per_line_pearson": 0.6366023592903276,
+            "selective_per_line_pearson": 0.6366023592903276,
+            "selective_per_gene_pearson": null
+          },
+          "per_seed_ap": [
+            0.6023745801254565
+          ],
+          "ap_seed_sd": null
+        },
+        "B0-L": {
+          "metrics": {
+            "mean_per_line_ap": 0.6272384577417782,
+            "masked_mse": 0.050300358382353506,
+            "masked_mae": 0.15771076763232575,
+            "selective_masked_mse": 0.050300358382353506,
+            "precision_at_20": 0.7742187499999993,
+            "per_line_pearson": 0.6544478694776146,
+            "selective_per_line_pearson": 0.6544478694776146,
+            "selective_per_gene_pearson": 0.16138153142026102
+          },
+          "per_seed_ap": [
+            0.6272384577417782
+          ],
+          "ap_seed_sd": null
+        },
+        "B1": {
+          "metrics": {
+            "mean_per_line_ap": 0.6613106688759058,
+            "masked_mse": 0.046113325297880904,
+            "masked_mae": 0.1520156076938297,
+            "selective_masked_mse": 0.046113325297880904,
+            "precision_at_20": 0.8005208333333335,
+            "per_line_pearson": 0.6893105923174351,
+            "selective_per_line_pearson": 0.6893105923174351,
+            "selective_per_gene_pearson": 0.2807083778789275
+          },
+          "per_seed_ap": [
+            0.6613106688759058
+          ],
+          "ap_seed_sd": null
+        },
+        "M0": {
+          "metrics": {
+            "mean_per_line_ap": 0.6026588983941675,
+            "masked_mse": 0.052622977272157256,
+            "masked_mae": 0.15988605455478194,
+            "selective_masked_mse": 0.052622977272157256,
+            "precision_at_20": 0.7632812499999998,
+            "per_line_pearson": 0.6349198185829873,
+            "selective_per_line_pearson": 0.6349198185829873,
+            "selective_per_gene_pearson": null
+          },
+          "per_seed_ap": [
+            0.6026588983941675
+          ],
+          "ap_seed_sd": null
+        },
+        "E0R": {
+          "metrics": {
+            "mean_per_line_ap": 0.6304011323033251,
+            "masked_mse": 0.05015285489914677,
+            "masked_mae": 0.15712990905737625,
+            "selective_masked_mse": 0.05015285489914677,
+            "precision_at_20": 0.7726562499999993,
+            "per_line_pearson": 0.6564240504582249,
+            "selective_per_line_pearson": 0.6564240504582249,
+            "selective_per_gene_pearson": 0.18315052291188721
+          },
+          "per_seed_ap": [
+            0.6304011323033251
+          ],
+          "ap_seed_sd": null
+        }
+      },
+      "comparisons": {
+        "E0R_minus_B0-L": {
+          "mean_per_line_ap": {
+            "difference": 0.003162674561546841,
+            "ci95": [
+              -0.004059384576367714,
+              0.010934125915004408
+            ]
+          },
+          "masked_mse": {
+            "difference": -0.00014750348320673873,
+            "ci95": [
+              -0.0008975289472465687,
+              0.0005525808732979092
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.0005808585749494943,
+            "ci95": [
+              -0.0016415324249484157,
+              0.0004198563965455057
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": -0.00014750348320673873,
+            "ci95": [
+              -0.0008975289472465687,
+              0.0005525808732979092
+            ]
+          },
+          "precision_at_20": {
+            "difference": -0.0015625000000000222,
+            "ci95": [
+              -0.013541666666666896,
+              0.010162760416667083
+            ]
+          },
+          "per_line_pearson": {
+            "difference": 0.0019761809806103647,
+            "ci95": [
+              -0.003464629081712064,
+              0.0076884705877189674
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": 0.0019761809806103647,
+            "ci95": [
+              -0.003464629081712064,
+              0.0076884705877189674
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": 0.0217689914916262,
+            "ci95": [
+              0.0010393022152740856,
+              0.04198371228211792
+            ]
+          }
+        },
+        "E0R_minus_B0": {
+          "mean_per_line_ap": {
+            "difference": 0.028026552177868536,
+            "ci95": [
+              0.020781330445612506,
+              0.035578689931828396
+            ]
+          },
+          "masked_mse": {
+            "difference": -0.0022898685194017096,
+            "ci95": [
+              -0.003082701083674173,
+              -0.001558684087550325
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.002414635332925047,
+            "ci95": [
+              -0.0034229532757484456,
+              -0.0014614519387342153
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": -0.0022898685194017096,
+            "ci95": [
+              -0.003082701083674173,
+              -0.001558684087550325
+            ]
+          },
+          "precision_at_20": {
+            "difference": 0.009374999999999467,
+            "ci95": [
+              -0.0026041666666666297,
+              0.021100260416666898
+            ]
+          },
+          "per_line_pearson": {
+            "difference": 0.019821691167897337,
+            "ci95": [
+              0.01464726456345317,
+              0.025153096424647074
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": 0.019821691167897337,
+            "ci95": [
+              0.01464726456345317,
+              0.025153096424647074
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": null,
+            "ci95": null
+          }
+        },
+        "E0R_minus_M0": {
+          "mean_per_line_ap": {
+            "difference": 0.027742233909157532,
+            "ci95": [
+              0.02042572662796759,
+              0.035334330056656774
+            ]
+          },
+          "masked_mse": {
+            "difference": -0.0024701223730104888,
+            "ci95": [
+              -0.0032721263382820744,
+              -0.0017272351983148235
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.0027561454974056876,
+            "ci95": [
+              -0.003752460615355102,
+              -0.0017974030271064375
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": -0.0024701223730104888,
+            "ci95": [
+              -0.0032721263382820744,
+              -0.0017272351983148235
+            ]
+          },
+          "precision_at_20": {
+            "difference": 0.009374999999999467,
+            "ci95": [
+              -0.0026041666666666297,
+              0.021100260416666898
+            ]
+          },
+          "per_line_pearson": {
+            "difference": 0.021504231875237645,
+            "ci95": [
+              0.01628668687260541,
+              0.02691071943725623
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": 0.021504231875237645,
+            "ci95": [
+              0.01628668687260541,
+              0.02691071943725623
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": null,
+            "ci95": null
+          }
+        },
+        "E0R_minus_B1": {
+          "mean_per_line_ap": {
+            "difference": -0.030909536572580776,
+            "ci95": [
+              -0.036633409917133944,
+              -0.02517654447718802
+            ]
+          },
+          "masked_mse": {
+            "difference": 0.0040395296012658635,
+            "ci95": [
+              0.0035393001993066857,
+              0.004535896878289692
+            ]
+          },
+          "masked_mae": {
+            "difference": 0.005114301363546542,
+            "ci95": [
+              0.004398006034669002,
+              0.005826786514146494
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": 0.0040395296012658635,
+            "ci95": [
+              0.0035393001993066857,
+              0.004535896878289692
+            ]
+          },
+          "precision_at_20": {
+            "difference": -0.027864583333334192,
+            "ci95": [
+              -0.03932291666666654,
+              -0.0164062500000004
+            ]
+          },
+          "per_line_pearson": {
+            "difference": -0.03288654185921014,
+            "ci95": [
+              -0.03692609452155342,
+              -0.028823465515665458
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": -0.03288654185921014,
+            "ci95": [
+              -0.03692609452155342,
+              -0.028823465515665458
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": -0.09755785496704028,
+            "ci95": [
+              -0.1105064340480039,
+              -0.08433030815609478
+            ]
+          }
+        }
+      }
+    },
+    "Q3": {
+      "lines": 192,
+      "lines_without_selective_positives": 0,
+      "selective_genes": 386,
+      "selective_genes_excluded_from_correlation": 85,
+      "models": {
+        "B0": {
+          "metrics": {
+            "mean_per_line_ap": 0.5048988362771409,
+            "masked_mse": 0.04983142268834229,
+            "masked_mae": 0.1519473678133391,
+            "selective_masked_mse": 0.04983142268834229,
+            "precision_at_20": 0.6273437499999999,
+            "per_line_pearson": 0.5919471270554034,
+            "selective_per_line_pearson": 0.5919471270554034,
+            "selective_per_gene_pearson": null
+          },
+          "per_seed_ap": [
+            0.5048988362771409
+          ],
+          "ap_seed_sd": null
+        },
+        "B0-L": {
+          "metrics": {
+            "mean_per_line_ap": 0.5384941263185219,
+            "masked_mse": 0.04783654428342342,
+            "masked_mae": 0.15043490976388119,
+            "selective_masked_mse": 0.04783654428342342,
+            "precision_at_20": 0.6484375,
+            "per_line_pearson": 0.6127687075426947,
+            "selective_per_line_pearson": 0.6127687075426947,
+            "selective_per_gene_pearson": 0.17637805561167683
+          },
+          "per_seed_ap": [
+            0.5384941263185219
+          ],
+          "ap_seed_sd": null
+        },
+        "B1": {
+          "metrics": {
+            "mean_per_line_ap": 0.5887597881803962,
+            "masked_mse": 0.04329996853104278,
+            "masked_mae": 0.14440819357473386,
+            "selective_masked_mse": 0.04329996853104278,
+            "precision_at_20": 0.689322916666666,
+            "per_line_pearson": 0.6582090506291636,
+            "selective_per_line_pearson": 0.6582090506291636,
+            "selective_per_gene_pearson": 0.3067757965796726
+          },
+          "per_seed_ap": [
+            0.5887597881803962
+          ],
+          "ap_seed_sd": null
+        },
+        "M0": {
+          "metrics": {
+            "mean_per_line_ap": 0.5080561486630758,
+            "masked_mse": 0.05002151254407797,
+            "masked_mae": 0.1523203366386491,
+            "selective_masked_mse": 0.05002151254407797,
+            "precision_at_20": 0.6273437499999999,
+            "per_line_pearson": 0.5903646528215143,
+            "selective_per_line_pearson": 0.5903646528215143,
+            "selective_per_gene_pearson": null
+          },
+          "per_seed_ap": [
+            0.5080561486630758
+          ],
+          "ap_seed_sd": null
+        },
+        "E0R": {
+          "metrics": {
+            "mean_per_line_ap": 0.537670642193754,
+            "masked_mse": 0.04788775635228306,
+            "masked_mae": 0.14971924109165038,
+            "selective_masked_mse": 0.04788775635228306,
+            "precision_at_20": 0.6570312499999998,
+            "per_line_pearson": 0.6128489574275687,
+            "selective_per_line_pearson": 0.6128489574275687,
+            "selective_per_gene_pearson": 0.1915019353402467
+          },
+          "per_seed_ap": [
+            0.537670642193754
+          ],
+          "ap_seed_sd": null
+        }
+      },
+      "comparisons": {
+        "E0R_minus_B0-L": {
+          "mean_per_line_ap": {
+            "difference": -0.0008234841247678482,
+            "ci95": [
+              -0.009321168740382335,
+              0.008057372248798045
+            ]
+          },
+          "masked_mse": {
+            "difference": 5.121206885964208e-05,
+            "ci95": [
+              -0.0006387705160436535,
+              0.0007010011481635563
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.0007156686722308014,
+            "ci95": [
+              -0.001744975191582926,
+              0.0002454459168517877
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": 5.121206885964208e-05,
+            "ci95": [
+              -0.0006387705160436535,
+              0.0007010011481635563
+            ]
+          },
+          "precision_at_20": {
+            "difference": 0.008593749999999845,
+            "ci95": [
+              -0.0010416666666668295,
+              0.01848958333333317
+            ]
+          },
+          "per_line_pearson": {
+            "difference": 8.02498848739841e-05,
+            "ci95": [
+              -0.005823751469868954,
+              0.0063079020858352675
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": 8.02498848739841e-05,
+            "ci95": [
+              -0.005823751469868954,
+              0.0063079020858352675
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": 0.015123879728569878,
+            "ci95": [
+              -0.004946729577364987,
+              0.035114696681948436
+            ]
+          }
+        },
+        "E0R_minus_B0": {
+          "mean_per_line_ap": {
+            "difference": 0.032771805916613106,
+            "ci95": [
+              0.025674001604063235,
+              0.04003995817826196
+            ]
+          },
+          "masked_mse": {
+            "difference": -0.0019436663360592327,
+            "ci95": [
+              -0.002620443515152936,
+              -0.0013168261761126222
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.0022281267216887057,
+            "ci95": [
+              -0.0030645556341460144,
+              -0.001435540562818405
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": -0.0019436663360592327,
+            "ci95": [
+              -0.002620443515152936,
+              -0.0013168261761126222
+            ]
+          },
+          "precision_at_20": {
+            "difference": 0.029687499999999978,
+            "ci95": [
+              0.02057291666666672,
+              0.03906249999999967
+            ]
+          },
+          "per_line_pearson": {
+            "difference": 0.02090183037216531,
+            "ci95": [
+              0.015578330658545771,
+              0.026456631752866746
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": 0.02090183037216531,
+            "ci95": [
+              0.015578330658545771,
+              0.026456631752866746
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": null,
+            "ci95": null
+          }
+        },
+        "E0R_minus_M0": {
+          "mean_per_line_ap": {
+            "difference": 0.029614493530678243,
+            "ci95": [
+              0.022511735188904945,
+              0.03691843132429951
+            ]
+          },
+          "masked_mse": {
+            "difference": -0.002133756191794907,
+            "ci95": [
+              -0.002822580480754139,
+              -0.001499798570874044
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.002601095546998722,
+            "ci95": [
+              -0.0034432423850340997,
+              -0.0018091236242825832
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": -0.002133756191794907,
+            "ci95": [
+              -0.002822580480754139,
+              -0.001499798570874044
+            ]
+          },
+          "precision_at_20": {
+            "difference": 0.029687499999999978,
+            "ci95": [
+              0.02057291666666672,
+              0.03906249999999967
+            ]
+          },
+          "per_line_pearson": {
+            "difference": 0.02248430460605444,
+            "ci95": [
+              0.017020145615477517,
+              0.02816020528349992
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": 0.02248430460605444,
+            "ci95": [
+              0.017020145615477517,
+              0.02816020528349992
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": null,
+            "ci95": null
+          }
+        },
+        "E0R_minus_B1": {
+          "mean_per_line_ap": {
+            "difference": -0.05108914598664216,
+            "ci95": [
+              -0.059016019362033156,
+              -0.04336322412827932
+            ]
+          },
+          "masked_mse": {
+            "difference": 0.00458778782124028,
+            "ci95": [
+              0.004005821087488244,
+              0.005192496337005675
+            ]
+          },
+          "masked_mae": {
+            "difference": 0.005311047516916523,
+            "ci95": [
+              0.004606654822144037,
+              0.006006549631627391
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": 0.00458778782124028,
+            "ci95": [
+              0.004005821087488244,
+              0.005192496337005675
+            ]
+          },
+          "precision_at_20": {
+            "difference": -0.03229166666666616,
+            "ci95": [
+              -0.04270833333333368,
+              -0.021614583333332882
+            ]
+          },
+          "per_line_pearson": {
+            "difference": -0.04536009320159484,
+            "ci95": [
+              -0.050396328244758995,
+              -0.04037806237577941
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": -0.04536009320159484,
+            "ci95": [
+              -0.050396328244758995,
+              -0.04037806237577941
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": -0.11527386123942587,
+            "ci95": [
+              -0.12842726234143687,
+              -0.09957746353246377
+            ]
+          }
+        }
+      }
+    },
+    "Q4": {
+      "lines": 192,
+      "lines_without_selective_positives": 0,
+      "selective_genes": 387,
+      "selective_genes_excluded_from_correlation": 66,
+      "models": {
+        "B0": {
+          "metrics": {
+            "mean_per_line_ap": 0.4037879080964824,
+            "masked_mse": 0.061781107549036665,
+            "masked_mae": 0.1571822747704591,
+            "selective_masked_mse": 0.061781107549036665,
+            "precision_at_20": 0.45651041666666664,
+            "per_line_pearson": 0.5395170482481207,
+            "selective_per_line_pearson": 0.5395170482481207,
+            "selective_per_gene_pearson": null
+          },
+          "per_seed_ap": [
+            0.4037879080964824
+          ],
+          "ap_seed_sd": null
+        },
+        "B0-L": {
+          "metrics": {
+            "mean_per_line_ap": 0.4545715046566671,
+            "masked_mse": 0.057406295590597366,
+            "masked_mae": 0.15538097715221041,
+            "selective_masked_mse": 0.057406295590597366,
+            "precision_at_20": 0.5049479166666663,
+            "per_line_pearson": 0.578873435973608,
+            "selective_per_line_pearson": 0.578873435973608,
+            "selective_per_gene_pearson": 0.21210030756101195
+          },
+          "per_seed_ap": [
+            0.4545715046566671
+          ],
+          "ap_seed_sd": null
+        },
+        "B1": {
+          "metrics": {
+            "mean_per_line_ap": 0.5696761503166737,
+            "masked_mse": 0.04783000925751158,
+            "masked_mae": 0.14573155735403517,
+            "selective_masked_mse": 0.04783000925751158,
+            "precision_at_20": 0.6239583333333333,
+            "per_line_pearson": 0.664685512992706,
+            "selective_per_line_pearson": 0.664685512992706,
+            "selective_per_gene_pearson": 0.39482479482056004
+          },
+          "per_seed_ap": [
+            0.5696761503166737
+          ],
+          "ap_seed_sd": null
+        },
+        "M0": {
+          "metrics": {
+            "mean_per_line_ap": 0.3976380004352187,
+            "masked_mse": 0.062120404021599455,
+            "masked_mae": 0.15738313455670888,
+            "selective_masked_mse": 0.062120404021599455,
+            "precision_at_20": 0.453125,
+            "per_line_pearson": 0.5360264223252318,
+            "selective_per_line_pearson": 0.5360264223252318,
+            "selective_per_gene_pearson": null
+          },
+          "per_seed_ap": [
+            0.3976380004352187
+          ],
+          "ap_seed_sd": null
+        },
+        "E0R": {
+          "metrics": {
+            "mean_per_line_ap": 0.4512165236069035,
+            "masked_mse": 0.05757936700086865,
+            "masked_mae": 0.15355971331001633,
+            "selective_masked_mse": 0.05757936700086865,
+            "precision_at_20": 0.5138020833333333,
+            "per_line_pearson": 0.5776320626860961,
+            "selective_per_line_pearson": 0.5776320626860961,
+            "selective_per_gene_pearson": 0.2482741637546529
+          },
+          "per_seed_ap": [
+            0.4512165236069035
+          ],
+          "ap_seed_sd": null
+        }
+      },
+      "comparisons": {
+        "E0R_minus_B0-L": {
+          "mean_per_line_ap": {
+            "difference": -0.0033549810497636168,
+            "ci95": [
+              -0.018667363158425536,
+              0.012183624521313833
+            ]
+          },
+          "masked_mse": {
+            "difference": 0.00017307141027128603,
+            "ci95": [
+              -0.0013626283298670233,
+              0.0015982610935952198
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.0018212638421940819,
+            "ci95": [
+              -0.0034146354107341334,
+              -0.00032639922594505797
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": 0.00017307141027128603,
+            "ci95": [
+              -0.0013626283298670233,
+              0.0015982610935952198
+            ]
+          },
+          "precision_at_20": {
+            "difference": 0.008854166666667052,
+            "ci95": [
+              -0.009374999999999804,
+              0.02734375000000011
+            ]
+          },
+          "per_line_pearson": {
+            "difference": -0.0012413732875118377,
+            "ci95": [
+              -0.01270709984178048,
+              0.010710195480362589
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": -0.0012413732875118377,
+            "ci95": [
+              -0.01270709984178048,
+              0.010710195480362589
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": 0.03617385619364094,
+            "ci95": [
+              0.010966978650275974,
+              0.05993027925086858
+            ]
+          }
+        },
+        "E0R_minus_B0": {
+          "mean_per_line_ap": {
+            "difference": 0.0474286155104211,
+            "ci95": [
+              0.03638546855554674,
+              0.058431807471962104
+            ]
+          },
+          "masked_mse": {
+            "difference": -0.004201740548168013,
+            "ci95": [
+              -0.005732587253114243,
+              -0.002806595099056099
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.0036225614604427636,
+            "ci95": [
+              -0.004952210251552664,
+              -0.002390026907135144
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": -0.004201740548168013,
+            "ci95": [
+              -0.005732587253114243,
+              -0.002806595099056099
+            ]
+          },
+          "precision_at_20": {
+            "difference": 0.057291666666666685,
+            "ci95": [
+              0.041145833333333215,
+              0.07422526041666694
+            ]
+          },
+          "per_line_pearson": {
+            "difference": 0.03811501443797538,
+            "ci95": [
+              0.028674203770012667,
+              0.04821709499518487
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": 0.03811501443797538,
+            "ci95": [
+              0.028674203770012667,
+              0.04821709499518487
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": null,
+            "ci95": null
+          }
+        },
+        "E0R_minus_M0": {
+          "mean_per_line_ap": {
+            "difference": 0.05357852317168482,
+            "ci95": [
+              0.042583417772129074,
+              0.06467935063746963
+            ]
+          },
+          "masked_mse": {
+            "difference": -0.004541037020730804,
+            "ci95": [
+              -0.0061120650849008544,
+              -0.003121518636289398
+            ]
+          },
+          "masked_mae": {
+            "difference": -0.003823421246692549,
+            "ci95": [
+              -0.005170461549072242,
+              -0.0025716047216076043
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": -0.004541037020730804,
+            "ci95": [
+              -0.0061120650849008544,
+              -0.003121518636289398
+            ]
+          },
+          "precision_at_20": {
+            "difference": 0.060677083333333326,
+            "ci95": [
+              0.04609374999999982,
+              0.07604166666666651
+            ]
+          },
+          "per_line_pearson": {
+            "difference": 0.04160564036086434,
+            "ci95": [
+              0.03222961095794587,
+              0.05163759593582507
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": 0.04160564036086434,
+            "ci95": [
+              0.03222961095794587,
+              0.05163759593582507
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": null,
+            "ci95": null
+          }
+        },
+        "E0R_minus_B1": {
+          "mean_per_line_ap": {
+            "difference": -0.11845962670977023,
+            "ci95": [
+              -0.131910708342804,
+              -0.10483400138874385
+            ]
+          },
+          "masked_mse": {
+            "difference": 0.00974935774335707,
+            "ci95": [
+              0.008424799815194553,
+              0.011143080785440527
+            ]
+          },
+          "masked_mae": {
+            "difference": 0.007828155955981159,
+            "ci95": [
+              0.006822558611331422,
+              0.00887685354450384
+            ]
+          },
+          "selective_masked_mse": {
+            "difference": 0.00974935774335707,
+            "ci95": [
+              0.008424799815194553,
+              0.011143080785440527
+            ]
+          },
+          "precision_at_20": {
+            "difference": -0.11015624999999996,
+            "ci95": [
+              -0.12526041666666665,
+              -0.0947916666666665
+            ]
+          },
+          "per_line_pearson": {
+            "difference": -0.08705345030660983,
+            "ci95": [
+              -0.0965313283636982,
+              -0.07802623161724556
+            ]
+          },
+          "selective_per_line_pearson": {
+            "difference": -0.08705345030660983,
+            "ci95": [
+              -0.0965313283636982,
+              -0.07802623161724556
+            ]
+          },
+          "selective_per_gene_pearson": {
+            "difference": -0.14655063106590716,
+            "ci95": [
+              -0.1578523453161129,
+              -0.1294157510032228
+            ]
+          }
+        }
+      }
+    }
+  }
+}

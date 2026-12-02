@@ -1,0 +1,133 @@
+# DeepDEP: issues found in the paper and in our retraining
+
+Post hoc analysis (protocol §11), written after the locked test results. It explains why Exp-DeepDEP (M0, M1) did not beat a per-gene mean while Elastic Net (B1) did, and how the original paper could report the opposite. Unless marked as test results, every number here comes from training or validation data.
+
+**Paper:** Chiu et al., "Predicting and characterizing a cancer dependency map of tumors with deep learning," *Sci. Adv.* 2021, 7:eabh1275. Read from the open-access copy, <https://pmc.ncbi.nlm.nih.gov/articles/PMC8378822/>. Quotes are verbatim from the article. Items marked *(summary)* come from a machine summary of the later sections and the methods, not checked word for word. The supplementary figures and tables were not read.
+
+## Summary
+
+1. DeepDEP's expression bottleneck is almost entirely inactive. The paper reports this itself, and the published weights confirm it.
+2. In our retraining, the bottleneck often switches off **completely** within the first epoch. The model then predicts a fixed value per gene for every cell line. This happened in 4 of the 15 locked checkpoints and in both post hoc variants.
+3. Neither the TCGA pretraining nor the fingerprint encoder is the root cause. A randomly initialized encoder with a learned gene embedding collapses in the same way. Standardizing the inputs and starting predictions at the mean do not prevent it either. What prevents it is the zero floor of the ReLU at the 50-unit bottleneck: once every unit is below zero for every line, no gradient reaches the encoder.
+4. With a LeakyReLU bottleneck (together with standardized inputs and a mean-start output), the expression pathway survives. A 12-epoch run at seed 189 reached validation AP 0.563. That beats the gene mean and collapsed M0 clearly, but only ties the lineage mean and stays well below Elastic Net (§6).
+5. The paper's advantage over conventional ML rests on weak baselines, no gene-mean or lineage baseline, a pooled correlation dominated by differences between genes, and a 28-line test set.
+
+## 1. The bottleneck is almost entirely inactive
+
+The paper, on the trained models: "only two neurons carried nonzero values after the final training using the CCL dependency data" (over 10 repeats: "average, 2.1 nonzero neurons; range, 1 to 3"). The authors attribute this to the "limited diversity and sample size of CCLs (n = 222 for training) and intercorrelation of gene expression levels". *(Summary:)* they describe it as neuron degradation that prevents overfitting.
+
+Our checks (`scripts/diagnose_deepdep_collapse.py`). A unit counts as active if it is nonzero for at least one sample:
+
+| Encoder | Data | Active units (of 50) |
+| --- | --- | --- |
+| Published TCGA-pretrained autoencoder, before fine-tuning | TCGA tumours, its own pretraining data (n = 8,238) | 4 |
+| same | DeepDEP's 2018 CCLE lines (n = 278) | 4 |
+| same | our DepMap training lines (n = 893) | 4 |
+| Authors' trained Exp-DeepDEP (`model_exp_paper.h5`) | their 278 CCLE lines | 2 |
+
+The pretrained weights already pass only 4 numbers about expression, even on the tumours they were trained on. So the problem is not caused by our PyTorch port, by symbol mapping, or by DepMap inputs differing from TCGA. In the authors' own trained model, the predictions vary about 5× more between genes than between cell lines: the median SD across lines per gene is 0.076, and across genes per line it is 0.397.
+
+## 2. In our retraining the bottleneck often switches off completely
+
+When no bottleneck unit is active, the expression encoder outputs zeros for every line. The model then predicts one fixed value per gene for every line.
+
+| Run | Data used | Outcome |
+| --- | --- | --- |
+| Locked M0 seeds 189 and 193, M1 seed 189, A1 seed 189 | validation and test predictions | identical for every line |
+| Other 11 locked checkpoints | same | vary across lines (median per-gene SD 0.04) |
+| E0 (learned gene embedding, TCGA encoder), seed 189, 12 epochs | validation | 0/50 units active, identical for every line, AP 0.528 |
+| E0R (learned gene embedding, **random** encoder), seed 189, 12 epochs | validation | 0/50 units active, identical for every line, AP 0.529 |
+
+For comparison, validation AP is 0.5325 for the per-gene mean (B0), 0.560 for the lineage mean (B0-L) and 0.613 for Elastic Net (B1).
+
+On test, the collapsed checkpoints score AP 0.544–0.546, below B0 at 0.547. Leaving them out raises test AP only slightly, from 0.554 to 0.559 for M0 and from 0.557 to 0.560 for M1. That is still far below B1 at 0.614. The locked results are not changed.
+
+## 3. Why it collapses
+
+During the first epoch of E0 (seed 189, locked optimizer and batch size, `scripts/diagnose_deepdep_collapse.py`):
+
+| Encoder | Active units at start | Batch losses early on | Active units over the first epoch (of ~7,100 batches) |
+| --- | --- | --- | --- |
+| TCGA-pretrained | 4 | 9.4 at batch 1 | 21 at batch 5, 1 at batch 50, **0 from batch 100** |
+| He-uniform random | 44 | about 2,700 at batch 2 | 15 at batch 5, about 9 at batches 50–500, **0 by batch 4,000** |
+
+The typical squared error once training settles is about 0.09.
+
+- **Large early losses speed it up but are not required.** Inputs are unscaled log2(TPM+1) values, with per-gene means up to about 14, and the pretrained bottleneck units output values around 13. The first predictions are therefore far off, and early losses are 100× to 30,000× the settled level. That explains how fast the units die in the traces above. But in §6, standardized inputs with a mean-start output began near the settled loss and still ended epoch 1 with no active units. *An earlier version of this document named the large early losses as the trigger. §6 disproves that.*
+- **The ReLU floor is what makes it permanent.** A ReLU unit that is at or below zero for every line passes no signal and receives no gradient, so it can never come back. With LeakyReLU at the bottleneck, units were also at zero after epoch 1, but recovered to 2–13 active units from epoch 2 on (§6). Why training pushes the units down at all, even from a gentle start, is not established. One plausible cause, untested: the gene representation can fit each gene's mean faster than the 893 training lines can support a useful expression signal, so early updates favour the gene-mean solution.
+- **What remains.** With the bottleneck switched off, the gene representation and predictor can still fit each gene's mean. This explains why the training loss keeps falling while the model ignores expression.
+- **What this rules out.** The pretrained weights are not the only cause, because a random encoder also collapses. The fingerprint encoder is not the cause either, because a learned embedding also collapses.
+- **Why the paper still had 1–3 active units.** Their model was trained in Keras 1.2.2 on 222 lines and 1,298 genes, so the batches and the number of updates per epoch differ. Our 11 non-collapsed checkpoints most likely kept a few units in the same way. Both outcomes are fragile.
+
+## 4. Why the paper reports DeepDEP beating conventional ML
+
+- **No gene-mean or lineage baseline.** The paper's headline pooled correlation is "ρ = 0.87 across 28 testing CCLs × 1298 DepOIs". Most of it comes from differences between genes: on our test set, the per-gene training mean alone reaches per-line r = 0.907 without any personalization. The paper's per-gene metric is better (mean ρ 0.18 over 1,298 genes), but it is never compared with a mean or lineage baseline. The authors do restrict some analyses to "DepOIs that cannot be simply predicted by the mean value across CCLs".
+- **Weak conventional baselines.** "Six linear and nonlinear ML methods with a total of 18 settings" reached average per-gene ρ 0.03 to 0.11, against 0.18 for DeepDEP. The SVMs with Gaussian or radial kernels "failed to converge". *(Summary:)* the methods were lasso, ridge, elastic net and SVMs. They used either the full data or the top 50 PCA/NMF components per data type, plus gene fingerprints ("250 dimensions in total"). Our Elastic Net is fit separately for each gene on 5,000 standardized expression genes, with per-gene tuning. It reaches a selective per-gene r of 0.28 on test. The genes and data differ, so this is not a direct comparison.
+- **Small test set.** "We randomly partitioned CCLs into training/validation (90%) and testing (10%) sets": 28 test lines out of 278. A per-gene correlation over 28 lines is noisy.
+- **Pretraining comparison.** The paper reports per-gene ρ 0.08 ± 0.07 without pretraining and 0.18 with it. Section 1 shows the pretrained encoder passes only 4 units. Its benefit may therefore come from starting with few active units and a less violent first epoch, rather than from transferring rich tumour features. This is our interpretation and is untested.
+
+## 5. Implications for this project
+
+- The locked M0 vs M1 comparison tests a loss change on a model that, in some seeds, does not use expression at all. The M1 − M0 differences are real but small, and the comparison holds only within that limitation. Report it this way.
+- Learned gene embeddings (E0) could not be judged while the expression pathway collapsed. The plain 12-epoch E0 run says nothing about gene representation: it is a collapsed model. With a LeakyReLU bottleneck the pathway survives (§6), so the representation comparison can now be run.
+- Scope: one seed per variant, 12 epochs each. The collapse mechanism is shown directly. How often it happens across seeds for E0 and E0R has not been measured.
+
+## 6. Stabilizing the bottleneck (validation, seed 189, 12 epochs)
+
+All runs use E0R: a learned gene embedding and a randomly initialized encoder. Everything else follows the locked settings: Adam with learning rate 0.001, batches of 500 pairs, and stopping on validation MSE with patience 3, which never triggered within 12 epochs. Each fix was added on top of the previous one. "Active units" counts bottleneck units positive for at least one training line, logged each epoch by the trainer.
+
+| Run | Trainer flags | Active units after epochs 1 / 6 / 12 | Best epoch | Validation AP | Validation MSE |
+| --- | --- | --- | --- | --- | --- |
+| E0R, no fix | `--encoder-init random` | dead (0 at the end) | 11 | 0.529 | 0.0887 |
+| + standardized expression | `--standardize-expression` | 0 / 0 / 0 | 11 | 0.528 | 0.0893 |
+| + mean-start output | `--output-init mean` | 0 / 0 / 0 | 12 | 0.527 | 0.0892 |
+| + LeakyReLU bottleneck | `--bottleneck-activation leaky` | 0 / 3 / 4 (13 at epoch 2) | 10 | **0.563** | **0.0845** |
+
+The first row predates the per-epoch unit log and was checked on its final checkpoint. The trainer's mean-start option zeros the final layer's weights and sets its bias to the mean training effect. LeakyReLU uses slope 0.01.
+
+Validation comparison of the LeakyReLU run (`results/validation_comparison/E0R_vs_M0.md`, 10,000 paired bootstrap resamples over 192 validation lines):
+
+| Model | Validation AP | Selective per-gene r | E0R − model, AP [95% CI] |
+| --- | --- | --- | --- |
+| Gene mean (B0) | 0.5325 | n/a | +0.031 [+0.024, +0.038] |
+| Locked M0 seed 189 (collapsed) | 0.532 | n/a | +0.032 [+0.025, +0.039] |
+| Locked M0 seeds 190–192 (not collapsed) | 0.551–0.558 | | not computed |
+| Lineage mean (B0-L) | 0.5595 | 0.174 | +0.004 [−0.004, +0.012] |
+| **E0R, stabilized** | **0.563** | **0.197** | |
+| Elastic Net (B1) | 0.613 | 0.311 | −0.050 [−0.056, −0.045] |
+
+- **It works as a fix.** The expression pathway survives and the predictions vary across lines. The model beats the gene mean on every metric, and beats the lineage mean on per-gene r (+0.023 [+0.005, +0.042]) and MAE. It is the best DeepDEP configuration so far on validation AP and ties the best on MSE.
+- **It does not close the gap to Elastic Net.** It trails Elastic Net by 0.05 AP and 0.11 in per-gene r, in every NormLRT quartile.
+- **Limits.**
+  - One seed and 12 epochs; validation AP was still rising (0.5628 at epoch 12).
+  - The fixes were added cumulatively. LeakyReLU alone, without the other two, was not tested.
+  - Several of these choices were made after seeing validation results for the same seed.
+  - This is not a comparison with the gene embedding off. An M0R with the same fixes (fingerprint encoder, `--gene-input fingerprint`) is needed for that.
+
+Next, on validation only: the same configuration with fingerprints (M0R) and with the embedding (E0R), seeds 189–193, trained to convergence with `--max-epochs 100`. That is the clean E0 vs M0 representation test from protocol §11.
+
+## Reproducing
+
+```bash
+pixi run --locked -e training python scripts/diagnose_deepdep_collapse.py --device mps   # sections 1 and 3
+pixi exec --spec h5py --spec numpy --spec pandas \
+    python scripts/diagnose_deepdep_collapse.py --authors-model-only                        # authors' model, section 1
+pixi run --locked -e training deepdep-train --gene-input embedding --seed 189 --device mps \
+    --max-epochs 12 --output-dir results/deepdep_e0/quick_seed189                           # E0, section 2
+pixi run --locked -e training deepdep-train --gene-input embedding --encoder-init random --seed 189 \
+    --device mps --max-epochs 12 --output-dir results/deepdep_e0r/quick_seed189              # E0R, sections 2 and 6
+pixi run --locked -e training deepdep-train --gene-input embedding --encoder-init random \
+    --standardize-expression --seed 189 --device mps --max-epochs 12 \
+    --output-dir results/deepdep_e0r/quick_std_seed189                                       # section 6, row 2
+pixi run --locked -e training deepdep-train --gene-input embedding --encoder-init random \
+    --standardize-expression --output-init mean --seed 189 --device mps --max-epochs 12 \
+    --output-dir results/deepdep_e0r/quick_std_mean_seed189                                  # section 6, row 3
+pixi run --locked -e training deepdep-train --gene-input embedding --encoder-init random \
+    --standardize-expression --output-init mean --bottleneck-activation leaky --seed 189 \
+    --device mps --max-epochs 12 --output-dir results/deepdep_e0r/quick_std_mean_leaky_seed189   # section 6, row 4
+pixi run --locked -e training compare-validation --challenger E0R --reference M0 \
+    --run E0R=results/deepdep_e0r/quick_std_mean_leaky_seed189 \
+    --run M0=results/final_evaluation_validation/M0_seed189_validation.parquet                 # section 6 comparison
+```
+
+Both diagnostics need the capsule data (README step 6). On Apple-silicon GPUs, unit counts can differ by one or two between runs, because MPS is not bit-for-bit deterministic. The timing of the collapse is reproducible.
