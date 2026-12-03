@@ -257,23 +257,6 @@ def quartile_figure(groups: dict, wide_groups: dict | None, path: Path, table: P
     right.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:+.3f}" if v else "0"))
 
     first, last = (sources["locked"][q]["models"] for q in (quartiles[0], quartiles[-1]))
-    share = [m["B0"]["metrics"]["mean_per_line_ap"] / m["B1"]["metrics"]["mean_per_line_ap"] for m in (first, last)]
-    fig.text(0.01, -0.2,
-             "Why the lead grows: ranking the most selective genes depends more on telling cell lines apart. The "
-             f"average over all cell lines reaches {share[0]:.0%} of Elastic Net's score in {quartiles[0]} but "
-             f"{share[1]:.0%} in {quartiles[-1]},\nso per-line differences between models matter more there; "
-             "Elastic Net's per-gene edge over the improved DeepDEP is similar in every group.\n"
-             "For each of 192 held-out cancer cell lines, each model ranks the selective genes by predicted dependency. "
-             "Average precision is high when the genes the line truly depends on\n"
-             "(DepMap probability > 0.5) come first; each point averages it over all 192 lines. Selective = dependency "
-             "concentrated in a subset of cell lines, measured on training lines only (NormLRT).\n"
-             "Random ranking = the expected AP if genes were ordered at random: the share of a line's ranked genes it "
-             "depends on. It falls with selectivity because each line depends on fewer of the most selective genes.\n"
-             "DeepDEP values are averages over 5 training runs; the improved DeepDEP's two lines overlap almost exactly. "
-             "Right: bars are 95% bootstrap intervals over cell lines; the emphasis was 2× weight\n"
-             "on selective genes for the published model and 10× (chosen on validation) for the improved one. "
-             "Table: results/tables/selectivity/ap_by_selectivity.csv.",
-             color=TEXT_SECONDARY, fontsize=7.5, linespacing=1.45)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)
     plt.close(fig)
