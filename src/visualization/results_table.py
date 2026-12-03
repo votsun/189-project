@@ -227,7 +227,7 @@ def quartile_figure(groups: dict, wide_groups: dict | None, path: Path, table: P
               handlelength=3, title="DeepDEP lines", title_fontsize=8.5, alignment="left")
 
     effects = [effect for effect in EFFECTS if effect[0] in sources]
-    offsets = np.linspace(-0.09, 0.09, len(effects))
+    offsets = np.linspace(-0.11, 0.11, len(effects))
     right.axhline(0, color=TEXT_SECONDARY, linewidth=1, zorder=1)
     effect_rows = {}
     for (source, comparison, label, colour), offset in zip(effects, offsets, strict=True):
@@ -235,8 +235,8 @@ def quartile_figure(groups: dict, wide_groups: dict | None, path: Path, table: P
         diff = np.array([e["difference"] for e in entries])
         low, high = np.array([e["ci95"][0] for e in entries]), np.array([e["ci95"][1] for e in entries])
         right.errorbar(np.array(x) + offset, diff, yerr=[diff - low, high - diff], color=colour, marker="o",
-                       markersize=7, markeredgecolor=SURFACE, markeredgewidth=1.5, linewidth=0, elinewidth=2,
-                       capsize=0, zorder=3)
+                       markersize=4.5, markeredgecolor=colour, linewidth=0, elinewidth=1.8,
+                       capsize=4, capthick=1.8, zorder=3)
         right.annotate(label, (x[-1] + offset, diff[-1]), xytext=(12, 0), textcoords="offset points", va="center",
                        fontsize=9, color=TEXT)
         effect_rows[f"{label}: difference"] = diff
