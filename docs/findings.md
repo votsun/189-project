@@ -1,6 +1,6 @@
 # Findings
 
-A plain-language summary of what this project found. Model codes are given in brackets for readers who want to look up the details in the tables. All numbers are on the 192 held-out test cell lines unless marked as validation.
+Summary of what this project found. Model codes are given in brackets for readers who want to look up the details in the tables. All numbers are on the 192 held-out test cell lines unless marked as validation.
 
 ## Main conclusion
 
