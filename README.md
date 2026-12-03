@@ -28,7 +28,7 @@ More information at **[`docs/findings.md`](docs/findings.md)**.
 The tables are in [`results/tables/final/results_tables.md`](results/tables/final/results_tables.md). 
 [`results/README.md`](results/README.md) explains every results folder
 [`docs/README.md`](docs/README.md) explains what each documentation file covers
-[`docs/models.md](docs/models.md) explains each model tested
+[`docs/models.md`](docs/models.md) explains each model tested
 
 ## Getting started
 
