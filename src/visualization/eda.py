@@ -79,9 +79,9 @@ def cohort_by_lineage(split: pd.Series, out: Path) -> None:
     ax.legend(loc="lower right")
     counts = split.value_counts()
     train_only = frame.index[(frame["train"] > 0) & (frame[["validation", "test"]].sum(axis=1) == 0)]
-    fig.text(0.01, -0.01, f"Train {counts['train']}, validation {counts['validation']}, test {counts['test']}, "
+    fig.text(0.01, 0.01, f"Train {counts['train']}, validation {counts['validation']}, test {counts['test']}, "
              f"excluded {counts['excluded']}. Training-only lineages: {', '.join(train_only)}.",
-             color=TEXT_SECONDARY, fontsize=8)
+             color=TEXT_SECONDARY, fontsize=9)
     fig.savefig(out / "cohort_by_lineage.png")
     plt.close(fig)
 
