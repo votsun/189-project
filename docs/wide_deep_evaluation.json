@@ -1,0 +1,516 @@
+{
+  "post_hoc": true,
+  "reporting": "alongside",
+  "note": "Designed after the locked test evaluation was opened (evaluation commit 2e435bbefd6ab1f27f529b7022446fba865b97ee). The test result is reported whatever it shows.",
+  "test_split": "test",
+  "split_seed": 189,
+  "seeds": [
+    189,
+    190,
+    191,
+    192,
+    193
+  ],
+  "sweep": {
+    "seed": 189,
+    "metric": "validation mean per-line AP",
+    "tie_break": "smaller weight",
+    "w1_validation_ap": {
+      "2": 0.6002256836643732,
+      "5": 0.6006238168766754,
+      "10": 0.6009835022527886
+    },
+    "w0_validation_ap": 0.599950041737519,
+    "chosen_weight": 10
+  },
+  "primary": "W1 minus W0 mean per-line AP",
+  "metrics": {
+    "positive_probability": 0.5,
+    "precision_k": 20,
+    "minimum_gene_positives": 3,
+    "minimum_stratum_lines": 5,
+    "normlrt_quartiles": [
+      127.8238553128763,
+      172.49222465398802,
+      258.3526217395507
+    ],
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 189
+  },
+  "input_hashes": {
+    "selectivity/selectivity_train_seed189.parquet": "c85247b08fb36a21c922fa13c40edd0996d6e400d3ec1aed1eb284e77739c3ab",
+    "splits/split_seed189.csv": "d33ce7e30751be0c3c1cdcb2a3a9a623940c004d4571eae78e538b9d86d80478",
+    "model_inputs/target_genes.csv": "77d8a4c53368ffc2e838dc63e7e21812eabc79d621a684c1885625a5d702730b",
+    "model_inputs/fingerprint_cgp_targets.parquet": "ad854d24ddabd31fb93a6ebf57c471c31edc8e8e68975c2c4a7e0f0c71f8355e",
+    "data/processed/expression_deepdep6016.parquet": "2ea7c4713a93af97b77e23863ec694f98f52a9810b8e828176e332e69f1976f9",
+    "data/processed/gene_effect_aligned.parquet": "88399ea50a81ffae5faf32cac2e0c5ac6aed1620835b1a6fdb14e1690fc0d36d",
+    "data/processed/dependency_probability_aligned.parquet": "9b201e806342cca63f82edb8fa71bc58b745d37c25b8906f1ef0b7509929eb5d",
+    "data/processed/model_metadata_aligned.parquet": "22cf933d58fb3911946028f3e574d0035ba0bc415feffe679e4c391b5549af86"
+  },
+  "locked_context_sha256": {
+    "results/final_evaluation/B0_test.parquet": "97fea7b7179b7176669f6d651395e6b2b46db260309ae82ecbba8e2afe026176",
+    "results/final_evaluation/B0-L_test.parquet": "1b410e8762a89debcb6a84ad08d11b7e94657eac6390c30bf165564f75dd942e",
+    "results/final_evaluation/B1_test.parquet": "f3a223bf5d59debbd50737a56b8e7b5413d58b92a15d0329285025f6c9e24f02",
+    "results/final_evaluation/M0_seed189_test.parquet": "bc3303ae6ca3d02ad0c6c1b8d6dde7b5005e76c38b96d96e00f70d620f63454c",
+    "results/final_evaluation/M0_seed190_test.parquet": "2cd59aa79a6def4dcee05d802742213239a79a7d30a3fd7a161d3617a55c8321",
+    "results/final_evaluation/M0_seed191_test.parquet": "204f9028e009c072a602659ccdd394a5647e5e195a4bc51f7e1faabb54c4f474",
+    "results/final_evaluation/M0_seed192_test.parquet": "3edad608c220e4667d63874fa63314e913103f5348311da4e5a40ee828b7f825",
+    "results/final_evaluation/M0_seed193_test.parquet": "50d235ac65bd99482125e19bb489b59f3b07fbe94dd0efa95d62c4e2411d22fa",
+    "results/final_evaluation/M1_seed189_test.parquet": "09f12da0fe8c945117b60f02049c89d48121eae8f6b2f88c4c889b12745de061",
+    "results/final_evaluation/M1_seed190_test.parquet": "ac0b234987d8dc741fe36083c73c2eefe6801077e4187637cd48172a0276e707",
+    "results/final_evaluation/M1_seed191_test.parquet": "9368de6a1111b0609d0317d690b281002a0ac1b3c99e1d999c0612e367165688",
+    "results/final_evaluation/M1_seed192_test.parquet": "f881d3111f36f39d2a9c688ad0836aff421e293b4252ea7ea788c71629a54000",
+    "results/final_evaluation/M1_seed193_test.parquet": "7b7e04ff3ded4d396393e41178402621d3aa75863f68d29f00eb494074bfa901"
+  },
+  "evaluation_code_hashes": {
+    "scripts/evaluate_wide_deep.py": "3323e410ba4103d2fe5942a512929a92abe7281b967efa4650d0d5b837848120",
+    "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+    "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0",
+    "src/depsel/final_metrics.py": "562eb6562f5f045bc63352d55f58c4c0291de2c3ec4883cc261fbc5ae0d60ea0",
+    "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+    "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788"
+  },
+  "checkpoints": {
+    "W0": {
+      "189": {
+        "path": "results/wide_deep/w0/seed189/best.pt",
+        "checkpoint_sha256": "1a646a51a97a26e804f93554cb4e17049d8acd1f9ee38c97c8df240c6c7fc9ca",
+        "best_epoch": 2,
+        "epochs_completed": 5,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.599950041737519,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07993156462907791,
+          "masked_mae": 0.20173370838165283,
+          "selective_masked_mse": 0.04609667509794235
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "190": {
+        "path": "results/wide_deep/w0/seed190/best.pt",
+        "checkpoint_sha256": "c7c31d3e8e51eb30619ab13a6b3b54349a252b63a05780e0b1db8d831a5c7045",
+        "best_epoch": 1,
+        "epochs_completed": 4,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.600316429234789,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07989974319934845,
+          "masked_mae": 0.20193122327327728,
+          "selective_masked_mse": 0.04610944166779518
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "191": {
+        "path": "results/wide_deep/w0/seed191/best.pt",
+        "checkpoint_sha256": "e653dd8ab40fbe4736e709e25b1a9da4686c1df9c95dcd82fcd0fd388c4a7243",
+        "best_epoch": 1,
+        "epochs_completed": 4,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.6008624832070488,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07978025823831558,
+          "masked_mae": 0.20167768001556396,
+          "selective_masked_mse": 0.04602506384253502
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "192": {
+        "path": "results/wide_deep/w0/seed192/best.pt",
+        "checkpoint_sha256": "66797c54661d3230668858fc6d424973541d19a033617d397b37a7cdc7ea3fc1",
+        "best_epoch": 2,
+        "epochs_completed": 5,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.600153600955842,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07988917827606201,
+          "masked_mae": 0.201939195394516,
+          "selective_masked_mse": 0.046074774116277695
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "193": {
+        "path": "results/wide_deep/w0/seed193/best.pt",
+        "checkpoint_sha256": "ba1815b53ff0920d751545fa11604716e5d7444d140c902d350fda2e640789ff",
+        "best_epoch": 4,
+        "epochs_completed": 7,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.6001205322059094,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07980331033468246,
+          "masked_mae": 0.20168869197368622,
+          "selective_masked_mse": 0.04603969678282738
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      }
+    },
+    "W1": {
+      "189": {
+        "path": "results/wide_deep/w1/weight10/seed189/best.pt",
+        "checkpoint_sha256": "3eeb2617fd6659e005f11280212c0699158d0dc8f8a8a6132cb97f191e558fb0",
+        "best_epoch": 1,
+        "epochs_completed": 4,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.6009835022527886,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07976189255714417,
+          "masked_mae": 0.2017078548669815,
+          "selective_masked_mse": 0.04601738974452019
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "190": {
+        "path": "results/wide_deep/w1/weight10/seed190/best.pt",
+        "checkpoint_sha256": "1985f9ae34f74de53f7cdb0d78269ad50a9c5c9ffeff7650513e4dbb3bd252bf",
+        "best_epoch": 7,
+        "epochs_completed": 10,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981526851654053,
+          "masked_mae": 0.20167380571365356,
+          "selective_masked_mse": 0.04605419561266899
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "191": {
+        "path": "results/wide_deep/w1/weight10/seed191/best.pt",
+        "checkpoint_sha256": "e3fe42e6f5bf9b46c370c3b23b62e43b87be8eb0c3eeed3367fb6350b4babaca",
+        "best_epoch": 1,
+        "epochs_completed": 4,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.6006209625522705,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981495559215546,
+          "masked_mae": 0.20173771679401398,
+          "selective_masked_mse": 0.0460551381111145
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "192": {
+        "path": "results/wide_deep/w1/weight10/seed192/best.pt",
+        "checkpoint_sha256": "8b922f119c8425d68fedddbb92274ab64311199907d6e77cd1763ed8c3c7d02a",
+        "best_epoch": 1,
+        "epochs_completed": 4,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.600627380241988,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.0798114761710167,
+          "masked_mae": 0.20158742368221283,
+          "selective_masked_mse": 0.04605776071548462
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "193": {
+        "path": "results/wide_deep/w1/weight10/seed193/best.pt",
+        "checkpoint_sha256": "ba21e7fb0e948e838e7040b455bb72dc0b32269088129184412fa98f3727e97a",
+        "best_epoch": 3,
+        "epochs_completed": 6,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.6011179058074642,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.0797453224658966,
+          "masked_mae": 0.20155544579029083,
+          "selective_masked_mse": 0.04598100110888481
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      }
+    },
+    "WA1": {
+      "189": {
+        "path": "results/wide_deep/wa1/weight10/seed189/best.pt",
+        "checkpoint_sha256": "9163a487be3efa76188495b4146b8332068df1eacb77930895542980c5b44cd0",
+        "best_epoch": 2,
+        "epochs_completed": 5,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.600565461867293,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07979804277420044,
+          "masked_mae": 0.20170952379703522,
+          "selective_masked_mse": 0.04604467377066612
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "190": {
+        "path": "results/wide_deep/wa1/weight10/seed190/best.pt",
+        "checkpoint_sha256": "adc6a04f7c7d91d904534f2d60a78f50f9fa60cd958d1038ae5484b8f76bc97d",
+        "best_epoch": 2,
+        "epochs_completed": 5,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.600718065723862,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07980679720640182,
+          "masked_mae": 0.20151908695697784,
+          "selective_masked_mse": 0.0460565984249115
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "191": {
+        "path": "results/wide_deep/wa1/weight10/seed191/best.pt",
+        "checkpoint_sha256": "4bbb51816cc822bd270d0043a626a514e3a9e0f392531311b8de065c4f287ea7",
+        "best_epoch": 6,
+        "epochs_completed": 9,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.0798153281211853,
+          "masked_mae": 0.20169053971767426,
+          "selective_masked_mse": 0.04605410620570183
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "192": {
+        "path": "results/wide_deep/wa1/weight10/seed192/best.pt",
+        "checkpoint_sha256": "c9df87b73027b8e9d21dfb5f3379a2a063687949aff23760d1077a01a13a298b",
+        "best_epoch": 1,
+        "epochs_completed": 4,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.6006121940373675,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981646060943604,
+          "masked_mae": 0.20167283713817596,
+          "selective_masked_mse": 0.04605504870414734
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      },
+      "193": {
+        "path": "results/wide_deep/wa1/weight10/seed193/best.pt",
+        "checkpoint_sha256": "80c39a783390be1fd2d26439598111dad5829d9b1d9f3c05d62b229bc63c25da",
+        "best_epoch": 2,
+        "epochs_completed": 5,
+        "trainer_code_hashes": {
+          "scripts/train_deepdep.py": "7ffc2d67437fb979888c1db1af534afe9f89c9ad776106a169b18236ebbc32c3",
+          "src/depsel/deepdep.py": "d55f7c60af4340332f5980afb8595db1a2635eb2a530abbfed75d106a17e3b73",
+          "src/depsel/data.py": "13fd8a7c21e6523af47e64628f1f4218e523e07ea145174b6a70b7375e1f7788",
+          "src/depsel/evaluation.py": "b684176267af1e67979458f04bd812a937483a59592ff83898545136b7e68829",
+          "src/depsel/deepdep_wide.py": "da917e946785e81a4a651e6df567214edbb344954f118ec361c3307b7754d4d0"
+        },
+        "validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981520146131516,
+          "masked_mae": 0.2016633003950119,
+          "selective_masked_mse": 0.04605439305305481
+        },
+        "wide_only_validation": {
+          "mean_per_line_ap": 0.6006013044723053,
+          "lines_scored_for_ap": 192,
+          "lines_excluded_from_ap": 0,
+          "masked_mse": 0.07981575280427933,
+          "masked_mae": 0.20171105861663818,
+          "selective_masked_mse": 0.04605434834957123
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "seed": 189,
+  "metric": "validation mean per-line AP",
+  "tie_break": "smaller weight",
+  "w1_validation_ap": {
+    "2": 0.6002256836643732,
+    "5": 0.6006238168766754,
+    "10": 0.6009835022527886
+  },
+  "w0_validation_ap": 0.599950041737519,
+  "chosen_weight": 10
+}

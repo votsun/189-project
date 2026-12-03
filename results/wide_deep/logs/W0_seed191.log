@@ -1,0 +1,39 @@
+Wide part alone (epoch 0): validation AP 0.6006, MSE 0.07982
+Training W0 (wide-deep: 50 training PCs, frozen per-gene ridge) on mps: 3,545,364 measured pairs per epoch, target weight 1×, patience 3 on validation mse
+Epoch 1/100
+  batch 1000: MSE 0.0723
+  batch 2000: MSE 0.0716
+  batch 3000: MSE 0.0840
+  batch 4000: MSE 0.0641
+  batch 5000: MSE 0.0834
+  batch 6000: MSE 0.0896
+  batch 7000: MSE 0.0816
+  train_mse 0.07329, validation MSE 0.07978, validation AP 0.6009, best epoch 1
+Epoch 2/100
+  batch 1000: MSE 0.0795
+  batch 2000: MSE 0.0705
+  batch 3000: MSE 0.0807
+  batch 4000: MSE 0.0580
+  batch 5000: MSE 0.0729
+  batch 6000: MSE 0.0823
+  batch 7000: MSE 0.0747
+  train_mse 0.07288, validation MSE 0.08012, validation AP 0.5994, best epoch 1
+Epoch 3/100
+  batch 1000: MSE 0.0800
+  batch 2000: MSE 0.0619
+  batch 3000: MSE 0.0754
+  batch 4000: MSE 0.0787
+  batch 5000: MSE 0.0726
+  batch 6000: MSE 0.0875
+  batch 7000: MSE 0.0697
+  train_mse 0.07260, validation MSE 0.07988, validation AP 0.5998, best epoch 1
+Epoch 4/100
+  batch 1000: MSE 0.0898
+  batch 2000: MSE 0.0603
+  batch 3000: MSE 0.0702
+  batch 4000: MSE 0.0705
+  batch 5000: MSE 0.0635
+  batch 6000: MSE 0.0651
+  batch 7000: MSE 0.0659
+  train_mse 0.07242, validation MSE 0.07990, validation AP 0.5994, best epoch 1
+Best epoch 1; saved checkpoint, validation predictions and metrics to /Users/av/Downloads/189-project/results/wide_deep/w0/seed191

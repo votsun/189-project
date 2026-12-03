@@ -6,9 +6,15 @@ venv/
 data/
 *.pyc
 
+# Model checkpoints (latest.pt is ~50–100 MB; GitHub rejects files over 100 MB)
+*.pt
+
 # Colab run exports
 /deepdep-seeds-190-193.zip
 /deepdep-random-control.zip
+
+# DeepDEP code
+capsule-7914207/
 
 # Planning file
 CRISPR_Project.md

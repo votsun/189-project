@@ -121,3 +121,61 @@ Check each item before the final test run, and record the result in the Part 4 r
 - Chronos gene effect and dependency probabilities are produced by DepMap from the whole released cohort. Some cross-line coupling is therefore inherent in the targets, and we cannot remove it.
 - Pan-cancer stratified splitting means every test lineage is also present in training (except the three train-only lineages). Results measure generalization to new lines of known cancer types, not to unseen cancer types.
 - CRISPR dependency is not drug-target validation, and selectivity here is relative to other cancer lines, not to normal tissue.
+
+## 11. Post hoc analyses
+
+Everything in this section was planned **after** the locked test results (`results/metrics.json`) were seen. It does not change §4–§8 or the primary result, and it is reported separately as post hoc.
+
+**Motivation.** Elastic Net (B1) beat M0 and M1 on every test metric and in every stratum, and M0 was barely better than the per-gene mean (B0). Training-only checks (`pixi run -e training hypotheses`, `results/tables/deepdep_diagnosis/hypotheses.md`) point to two causes:
+
+- **Gene representation.** On the same 50 expression components, forcing each gene's coefficients to be a function of its CGP fingerprint lowered the 5-fold training CV correlation for 86% of targets, compared with free per-gene coefficients.
+- **Stopping rule.** The locked runs stopped after 3 epochs without improvement in overall validation MSE, which mostly rewards getting gene means right. Best epochs were 3–15.
+- **Pretrained encoder bottleneck.** Found after merging the tracked predictions. In the published TCGA encoder, only **4 of the 50 bottleneck units are ever nonzero**, on TCGA (the pretraining data, 8,238 tumours), on DeepDEP's 2018 CCLE lines and on our training lines alike. This is a property of the published weights, not of our port or of DepMap inputs. During fine-tuning, these few units can switch off entirely. **4 of the 15 locked checkpoints** (M0 seeds 189 and 193, M1 seed 189, A1 seed 189) predict the same value for every line in both validation and test. Their test AP (0.544–0.546) is below the gene-mean baseline B0 (0.547). Leaving them out raises test AP only slightly (M0 0.554 → 0.559, M1 0.557 → 0.560), still far below B1 (0.614). The locked results stay as they are. `compare-validation` flags collapsed runs. The embedding variants keep this encoder, so E0 vs M0 isolates the gene representation but inherits the bottleneck.
+
+**Variants.** These use `scripts/train_deepdep.py` with `--gene-input embedding`, implemented in `src/depsel/deepdep_embedding.py`. The CGP fingerprint encoder is replaced by a trainable 50-d embedding per target gene, the same size as the fingerprint encoder's output. The expression encoder, TCGA pretraining, predictor, optimizer, batch scheme and loss are unchanged. For a given seed, the predictor starts from the same weights as M0.
+
+| ID | Model |
+| --- | --- |
+| E0 | M0 with a learned gene embedding |
+| E1 | E0 with the 2× selectivity weighting of M1 |
+| EA1 | E0 with the 2× random-gene weighting of A1 |
+
+`--encoder-init random` replaces the TCGA encoder weights with He-uniform random weights. The model ID gets an `R` suffix, for example E0R. Quick 12-epoch runs of E0 and E0R at seed 189 both collapsed, with no active bottleneck units and predictions identical for every line. Training dynamics cause the collapse, not the pretrained weights or the gene representation (`docs/deepdep_paper_issues.md`). Standardized expression (`--standardize-expression`) and a mean-start output (`--output-init mean`) did not prevent the collapse. Adding a LeakyReLU bottleneck (`--bottleneck-activation leaky`) did: a 12-epoch E0R with all three reached validation AP 0.563, against 0.560 for B0-L and 0.613 for B1 (`docs/deepdep_paper_issues.md` §6). Step 1 below therefore used this stabilized configuration for both arms: M0R with fingerprints vs E0R with the embedding. It ran on seeds 189–191 with at most 15 epochs, to fit a one-hour budget. Fingerprints won: validation AP 0.570 vs 0.561, E0R − M0R −0.009 [−0.012, −0.006] (`docs/deepdep_paper_issues.md` §7). The learned embedding is not pursued further. A wide-and-deep variant (W0/W1/WA1, `--architecture wide-deep`, `docs/deepdep_paper_issues.md` §8) adds a frozen per-gene ridge on 50 training principal components to DeepDEP's fingerprint encoder and predictor. W0 vs W1 differ only in the loss, as M0 and M1 do. Result (seeds 189–193, at most 15 epochs): the deep part added nothing over the frozen wide part. W0 scored 0.6003 and W1 0.6002 validation AP, with W1 − W0 −0.0001 [−0.0005, +0.0003], against 0.613 for Elastic Net. The full wide-and-deep pipeline follows §5 and §7: a W1 weight sweep at 2×, 5× and 10× on seed 189, choosing the weight by validation AP; then W0, W1 and WA1 at seeds 189–193 with the locked 100-epoch cap; then a lock (`docs/wide_deep_evaluation.json`), committed before the test split is scored once. Because this architecture was designed after the locked test evaluation was opened, its test result is post hoc. How it will be reported (next to the locked result, or in place of it with the locked result kept as the preregistered one) is recorded in the lock before testing and does not depend on the outcome. The locked evaluation in `results/final_evaluation/` is never modified. Test result (reported alongside the locked evaluation; 10× chosen by the sweep):
+- W0 scored test AP 0.6065 and W1 0.6071, against 0.6138 for Elastic Net.
+- W1 − W0 was +0.0005 [+0.00003, +0.0011].
+- W1 − WA1 was 0.0000 [−0.0002, +0.0002], so the gain is not selectivity-specific.
+
+The stopping rule is a separate factor, set with `--patience` (default 3) and `--select-on mse|ap` (default `mse`). The default keeps the locked rule. `--select-on ap` stops on, and keeps the epoch with, the best validation mean per-line AP, the primary metric.
+
+**Order of analyses.** All run on **validation only**, with seeds 189–193 and the locked metric settings, scored by `pixi run -e training compare-validation`:
+
+1. Representation: E0 vs M0 under the locked stopping rule.
+2. Stopping rule: M0 and E0 with patience 10 and `--select-on ap`. This separates the two causes.
+3. Selectivity weighting with a learned embedding: E1 vs E0, with EA1 as the control.
+
+**Test split.** The test split may be scored for these variants only if both partners agree beforehand, after the configuration is committed. Such a result is reported as post hoc and exploratory, next to the locked primary result, never in place of it. The evaluation lock (`docs/final_evaluation.json`, `scripts/evaluate_final.py`) and the code it hashes, including `src/depsel/deepdep.py`, are not modified.
+
+**Cleanup after the wide-and-deep test.** The wide-and-deep test evaluation was the last post hoc analysis. Afterwards, the exploratory code was removed from the working tree:
+- the `--gene-input`, `--encoder-init`, `--standardize-expression`, `--output-init`, `--bottleneck-activation`, `--patience` and `--select-on` trainer options;
+- `src/depsel/deepdep_embedding.py`;
+- `scripts/compare_validation.py`;
+- the first-epoch traces in `scripts/diagnose_deepdep_collapse.py`;
+- the E0, E0R, M0R and 15-epoch wide-and-deep result folders.
+
+Steps 2 and 3 of the order above (the stopping-rule runs, and E1/EA1) were never run. The numbers above remain the record of those analyses.
+
+`scripts/train_deepdep.py` is one of the files hashed by `docs/wide_deep_evaluation.json`, so its current hash no longer matches that lock. The lock and its checkpoints refer to the trainer as it was before the cleanup. The cleanup only removed options; the locked DeepDEP path keeps the configuration the locked checkpoints record. The wide-and-deep path was checked against the pre-cleanup trainer by training one CPU epoch of W1 (`--architecture wide-deep --selective-weight 10 --seed 189 --device cpu --max-epochs 1`) with each. The trained weights, the expression summary and the validation predictions were bit-for-bit identical. The only config difference was the recorded trainer hash.
+
+**Why selectivity weighting barely helps** (`pixi run -e training selectivity-hypotheses`, `results/tables/selectivity/selectivity_hypotheses.md`; validation only). Selective targets already carry 55%, 75% and 86% of the loss at 2×, 5× and 10× gene weight. The checks use a per-gene ridge on DeepDEP's expression input (validation AP 0.612).
+- **H2, number of lines.** Refitting on 25%, 50%, 75% and 100% of training lines gave AP 0.580, 0.597, 0.606 and 0.612. That is about +0.015 per doubling, still rising but slowing. More lines would help modestly.
+- **H3, weighting the dependent lines.** Giving each gene's dependent training lines (probability > 0.5) 2×, 5× or 10× weight lowered AP: 0.609, 0.599 and 0.586. Rejected in this form.
+- **H4, genotype-defined dependencies.** On the most selective quartile, 14 hand-curated genotype-defined dependencies were predicted better from expression than the other 294 genes: median Elastic Net per-gene r 0.49 vs 0.37, Mann-Whitney p = 0.026. Rejected: expression often reflects the genotype. HRAS (r 0.11) and NRAS (0.29) are exceptions.
+
+**Follow-up** (`pixi run -e training selectivity-followup`, `results/tables/selectivity/selectivity_followup.md`; validation only):
+- **H5, dependent-line count.** Per-gene accuracy rises with the number of training lines that depend on a gene: Spearman 0.35 for Elastic Net per-gene r. Within every count band it also rises from the least to the most selective quartile. NormLRT barely correlates with that count (Spearman −0.07). So the most selective genes are not harder to predict per gene; genes with few dependent lines are hard in every quartile.
+  - The falling AP across quartiles reflects fewer positives per line. On test, lines depend on 55 Q1 genes but 30 Q4 genes, so a random ranking scores 0.142 vs 0.078. Relative to that baseline, Elastic Net is 4.6× above chance in Q1 and 7.0× in Q4.
+  - The quartile figure now shows this random-ranking reference.
+- **H6, ranking loss.** The per-gene ridge was fine-tuned with its own objective plus λ × ListNet over each line's selective genes. The learning rate, λ and stopping step were chosen on an inner 80/20 split of training lines.
+  - With Adam at learning rate 1e-3, the optimizer alone moved the model off the ridge solution. AP fell to 0.54–0.58, an artefact of the optimizer rather than of the loss.
+  - At 1e-5 and 1e-4, with a λ = 0 optimizer-only control, the best inner-chosen run reached validation AP 0.6076, against 0.6073 for the ridge on the same 80% of lines (+0.0003). At 1e-4 the ridge itself was best.
+  - A ranking objective adds nothing measurable to a per-gene linear model.

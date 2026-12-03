@@ -1,0 +1,48 @@
+Wide part alone (epoch 0): validation AP 0.6006, MSE 0.07982
+Training WA1 (wide-deep: 50 training PCs, frozen per-gene ridge) on mps: 3,545,364 measured pairs per epoch, target weight 10×, patience 3 on validation mse
+Epoch 1/100
+  batch 1000: weighted MSE 0.0589
+  batch 2000: weighted MSE 0.0632
+  batch 3000: weighted MSE 0.0572
+  batch 4000: weighted MSE 0.0909
+  batch 5000: weighted MSE 0.0804
+  batch 6000: weighted MSE 0.0913
+  batch 7000: weighted MSE 0.0688
+  train_weighted_mse 0.07418, validation MSE 0.07982, validation AP 0.6006, best epoch 1
+Epoch 2/100
+  batch 1000: weighted MSE 0.0834
+  batch 2000: weighted MSE 0.0861
+  batch 3000: weighted MSE 0.0873
+  batch 4000: weighted MSE 0.0701
+  batch 5000: weighted MSE 0.0759
+  batch 6000: weighted MSE 0.0641
+  batch 7000: weighted MSE 0.0719
+  train_weighted_mse 0.07414, validation MSE 0.07980, validation AP 0.6006, best epoch 2
+Epoch 3/100
+  batch 1000: weighted MSE 0.0776
+  batch 2000: weighted MSE 0.0845
+  batch 3000: weighted MSE 0.0719
+  batch 4000: weighted MSE 0.0714
+  batch 5000: weighted MSE 0.0708
+  batch 6000: weighted MSE 0.0768
+  batch 7000: weighted MSE 0.0867
+  train_weighted_mse 0.07410, validation MSE 0.07982, validation AP 0.6005, best epoch 2
+Epoch 4/100
+  batch 1000: weighted MSE 0.0751
+  batch 2000: weighted MSE 0.0566
+  batch 3000: weighted MSE 0.0886
+  batch 4000: weighted MSE 0.0718
+  batch 5000: weighted MSE 0.0755
+  batch 6000: weighted MSE 0.0671
+  batch 7000: weighted MSE 0.0870
+  train_weighted_mse 0.07398, validation MSE 0.07987, validation AP 0.6003, best epoch 2
+Epoch 5/100
+  batch 1000: weighted MSE 0.0866
+  batch 2000: weighted MSE 0.0639
+  batch 3000: weighted MSE 0.0648
+  batch 4000: weighted MSE 0.0706
+  batch 5000: weighted MSE 0.0683
+  batch 6000: weighted MSE 0.0706
+  batch 7000: weighted MSE 0.0785
+  train_weighted_mse 0.07379, validation MSE 0.07988, validation AP 0.6003, best epoch 2
+Best epoch 2; saved checkpoint, validation predictions and metrics to /Users/av/Downloads/189-project/results/wide_deep/wa1/weight10/seed189

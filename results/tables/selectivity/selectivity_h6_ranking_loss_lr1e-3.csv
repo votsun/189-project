@@ -1,0 +1,6 @@
+model,λ,best step,inner-validation AP,validation AP,chosen on inner validation
+ridge (80% of training lines),0.0,0,0.610798266174748,0.6072626767239373,
+ridge + ranking loss,0.1,130,0.5806778508736998,0.5770032019913717,yes
+ridge + ranking loss,0.3,200,0.5627038333678572,0.5596638157645054,
+ridge + ranking loss,1.0,400,0.5497597197977859,0.5470313309454483,
+ridge + ranking loss,3.0,400,0.5408996245314309,0.53822781895662,

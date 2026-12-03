@@ -15,3 +15,8 @@ This paper showed that using elastic net regularization can perform similarly or
 [Project DRIVE: A Compendium of Cancer Dependencies and Synthetic Lethal Relationships Uncovered by Large-Scale, Deep RNAi Screening](https://www.cell.com/cell/fulltext/S0092-8674(17)30812-7) (2017)
 
 This paper introduced NormLRT.
+
+[Wide & Deep Learning for Recommender Systems](https://arxiv.org/abs/1606.07792) (2016)
+
+Introduced the idea of using wide and deep networks
+

@@ -1,4 +1,12 @@
-"""Train standard, selectivity-weighted, or random-control Exp-DeepDEP."""
+"""Train standard, selectivity-weighted, or random-control Exp-DeepDEP.
+
+--architecture deepdep (default) trains the locked models M0/M1/A1.
+--architecture wide-deep trains the post hoc wide-and-deep variant
+(src/depsel/deepdep_wide.py; IDs W0/W1/WA1; docs/deepdep_paper_issues.md §8):
+a frozen per-gene ridge on 50 training principal components of expression plus
+DeepDEP's fingerprint encoder and predictor, which learn the remainder. The
+full wide-and-deep pipeline is scripts/run_wide_deep_pipeline.py.
+"""
 
 from __future__ import annotations
 
@@ -15,6 +23,7 @@ from torch.nn.functional import mse_loss
 
 from depsel import data
 from depsel.deepdep import ExpressionDeepDEP
+from depsel.deepdep_wide import N_COMPONENTS, ExpressionSummary, WideDeepDEP, fit_wide
 from depsel.evaluation import validation_metrics
 from depsel.provenance import code_hashes, environment, sha256
 
@@ -42,6 +51,9 @@ def random_control_targets(genes: pd.Index, count: int) -> pd.Index:
     rng = np.random.default_rng(RANDOM_GENE_SEED)
     positions = np.sort(rng.choice(len(genes), size=count, replace=False))
     return genes[positions]
+
+
+WIDE_IDS = {"M0": "W0", "M1": "W1", "A1": "WA1"}
 
 
 def weighted_mse(prediction: torch.Tensor, target: torch.Tensor, weights: torch.Tensor) -> torch.Tensor:
@@ -126,19 +138,25 @@ def main() -> None:
     parser.add_argument("--selective-weight", type=int, choices=(1, 2, 5, 10), default=1,
                         help="relative weight for selective target genes (default: 1, standard DeepDEP)")
     parser.add_argument("--random-gene-control", action="store_true",
-                        help="weight a fixed random gene set instead of the selective set (requires 2×)")
+                        help="weight a fixed random gene set instead of the selective set (2× for the locked A1)")
+    parser.add_argument("--architecture", choices=("deepdep", "wide-deep"), default="deepdep",
+                        help="Exp-DeepDEP (default) or the wide-and-deep variant")
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--resume", action="store_true", help="resume from latest.pt in the output directory")
     args = parser.parse_args()
     if not 1 <= args.max_epochs <= MAX_EPOCHS or args.seed < 0:
         parser.error(f"max-epochs must be 1–{MAX_EPOCHS} and seed must be nonnegative")
-    if args.random_gene_control and args.selective_weight != 2:
+    if args.random_gene_control and args.selective_weight == 1:
+        parser.error("the random-gene control needs a --selective-weight above 1")
+    if args.random_gene_control and args.architecture != "wide-deep" and args.selective_weight != 2:
+        # Locked M0/M1/A1 pipeline; the wide-deep pipeline matches A1 to its own swept weight.
         parser.error("the random-gene control requires the chosen --selective-weight 2")
     if args.device == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is unavailable; select a GPU runtime and use CUDA-enabled PyTorch")
     if args.device == "mps" and not torch.backends.mps.is_available():
         parser.error("MPS is unavailable in this PyTorch environment")
-    if not WEIGHTS.is_file():
+    wide_deep = args.architecture == "wide-deep"
+    if not wide_deep and not WEIGHTS.is_file():
         parser.error(f"missing {WEIGHTS}; run scripts/prepare_deepdep_weights.py first")
 
     weighted = args.selective_weight > 1
@@ -146,6 +164,8 @@ def main() -> None:
         model_id = "A1"
     else:
         model_id = "M1" if weighted else "M0"
+    if wide_deep:
+        model_id = WIDE_IDS[model_id]
     results_dir = data.ROOT / "results"
     model_dir = results_dir / f"deepdep_{model_id.lower()}"
     if weighted:
@@ -179,9 +199,19 @@ def main() -> None:
     if not observed.size:
         raise ValueError("No observed gene effects in the training split")
 
-    x_train = torch.as_tensor(expression.loc[train.index].to_numpy(dtype=np.float32), device=device)
-    x_validation = torch.as_tensor(expression.loc[validation.index].to_numpy(dtype=np.float32), device=device)
-    gene_features = torch.as_tensor(fingerprints.to_numpy(dtype=np.float32), device=device)
+    expression_train = expression.loc[train.index].to_numpy(dtype=np.float64)
+    expression_validation = expression.loc[validation.index].to_numpy(dtype=np.float64)
+    if wide_deep:  # 50 whitened training PCs, and the frozen per-gene ridge on them
+        summary = ExpressionSummary.fit(expression_train)
+        expression_train = summary.transform(expression_train)
+        expression_validation = summary.transform(expression_validation)
+        wide_weight, wide_bias, wide_alphas = fit_wide(expression_train, train.to_numpy(dtype=np.float64))
+    x_train = torch.as_tensor(expression_train.astype(np.float32), device=device)
+    x_validation = torch.as_tensor(expression_validation.astype(np.float32), device=device)
+    if wide_deep:  # gene inputs are positions in the committed target order
+        gene_features = torch.arange(len(fingerprints), device=device)
+    else:
+        gene_features = torch.as_tensor(fingerprints.to_numpy(dtype=np.float32), device=device)
     y_train = torch.as_tensor(train_effect, device=device)
     gene_weights = None
     boosted_targets = selective_targets
@@ -205,6 +235,7 @@ def main() -> None:
         },
         "code_hashes": code_hashes(data.ROOT, [
             "scripts/train_deepdep.py", "src/depsel/deepdep.py", "src/depsel/data.py", "src/depsel/evaluation.py",
+            *(["src/depsel/deepdep_wide.py"] if wide_deep else []),
         ]),
     }
     if weighted:
@@ -213,7 +244,14 @@ def main() -> None:
     if args.random_gene_control:
         config["random_gene_seed"] = RANDOM_GENE_SEED
         config["weighted_targets"] = boosted_targets.tolist()
-    model = ExpressionDeepDEP(WEIGHTS).to(device)
+    if wide_deep:
+        config["architecture"] = "wide-deep"
+        config["wide"] = {"components": N_COMPONENTS, "ridge_alpha_counts": {
+            str(alpha): int(count) for alpha, count in zip(*np.unique(wide_alphas, return_counts=True))}}
+        model = WideDeepDEP(torch.as_tensor(fingerprints.to_numpy(dtype=np.float32)), wide_weight, wide_bias)
+    else:
+        model = ExpressionDeepDEP(WEIGHTS)
+    model = model.to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE, betas=(0.9, 0.999), eps=1e-8)
     history = []
     best_epoch, best_mse, best_model = 0, float("inf"), None
@@ -235,7 +273,13 @@ def main() -> None:
 
     device_name = torch.cuda.get_device_name(device) if device.type == "cuda" else str(device)
     train_metric = "train_weighted_mse" if weighted else "train_mse"
-    print(f"Training {model_id} on {device_name}: {len(observed):,} measured pairs per epoch, "
+    if wide_deep:
+        with torch.no_grad():
+            start = validation_metrics(predict_validation(model, x_validation, gene_features, validation),
+                                       validation, probabilities, selective_targets)
+        print(f"Wide part alone (epoch 0): validation AP {start['mean_per_line_ap']:.4f}, "
+              f"MSE {start['masked_mse']:.5f}", flush=True)
+    print(f"Training {model_id} ({args.architecture}) on {device_name}: {len(observed):,} measured pairs per epoch, "
           f"target weight {args.selective_weight}×", flush=True)
     for epoch in range(len(history) + 1, args.max_epochs + 1):
         if len(history) - best_epoch >= PATIENCE:
@@ -258,12 +302,15 @@ def main() -> None:
             "model": model.state_dict(), "optimizer": optimizer.state_dict(),
         }, latest)
         print(f"  {train_metric} {train_mse:.5f}, validation MSE {metrics['masked_mse']:.5f}, "
-              f"validation AP {metrics['mean_per_line_ap']}, best epoch {best_epoch}", flush=True)
+              f"validation AP {metrics['mean_per_line_ap']:.4f}, best epoch {best_epoch}", flush=True)
 
     model.load_state_dict(best_model)
     predictions = predict_validation(model, x_validation, gene_features, validation)
     predictions.to_parquet(output / f"{model_id}_validation.parquet")
-    save_checkpoint({"config": config, "epoch": best_epoch, "model": best_model}, output / "best.pt")
+    best_state = {"config": config, "epoch": best_epoch, "model": best_model}
+    if wide_deep:  # needed to apply the checkpoint to new lines
+        best_state["expression_summary"] = summary.state()
+    save_checkpoint(best_state, output / "best.pt")
     report = {
         "config": config, "split": "validation", "max_epochs": args.max_epochs,
         "best_epoch": best_epoch, "epochs_completed": len(history),
@@ -273,6 +320,10 @@ def main() -> None:
         "validation": validation_metrics(predictions, validation, probabilities, selective_targets),
         "history": history, "environment": {**environment(), "pytorch": str(torch.__version__)},
     }
+    if wide_deep:  # the frozen wide part alone, for reference
+        wide_only = pd.DataFrame(model.predict_wide(x_validation).cpu().numpy(), index=validation.index,
+                                 columns=validation.columns)
+        report["wide_only_validation"] = validation_metrics(wide_only, validation, probabilities, selective_targets)
     (output / "validation_metrics.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     print(f"Best epoch {best_epoch}; saved checkpoint, validation predictions and metrics to {output}", flush=True)
 

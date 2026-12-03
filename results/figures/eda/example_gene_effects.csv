@@ -1,0 +1,7 @@
+gene,description,lines,dependent_lines,mean,sd,min,max
+SOX10,selective (melanoma lineage factor),893,146,-0.34911767,0.43251574,-3.7954693,0.39312387
+KRAS,"selective (oncogene, majority dependent)",893,536,-0.7387204,0.6252055,-4.0840936,0.17230988
+ESR1,selective (rare: ER+ breast),893,13,-0.06925424,0.20979837,-1.9115454,0.59999657
+RPL3,common essential (not selective),893,881,-2.514024,0.5150104,-3.899431,0.62349856
+TP53,skewed toward growth (not selective),893,4,0.37881565,0.57496375,-0.8916584,5.519007
+GAPDH,non-selective target,893,893,-1.5583564,0.42749634,-3.4550843,-0.58304816

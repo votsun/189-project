@@ -1,0 +1,30 @@
+OncotreeLineage,train,validation,test,excluded
+Adrenal Gland,1,0,0,0
+Fibroblast,0,0,0,1
+Vulva/Vagina,2,0,0,0
+Testis,4,0,0,0
+Ampulla of Vater,6,2,1,0
+Thyroid,8,1,2,0
+Eye,7,2,1,5
+Cervix,12,3,3,0
+Prostate,10,2,2,5
+Pleura,15,3,3,0
+Liver,17,4,4,0
+Kidney,22,5,4,1
+Bladder/Urinary Tract,24,5,5,0
+Biliary Tract,25,5,6,0
+Uterus,26,6,6,0
+Peripheral Nervous System,28,6,6,0
+Myeloid,30,7,6,0
+Soft Tissue,34,8,7,0
+Bone,34,8,7,0
+Ovary/Fallopian Tube,41,9,9,0
+Head and Neck,44,9,10,0
+Breast,45,10,10,0
+Pancreas,48,10,11,0
+Skin,52,11,11,0
+Bowel,56,12,12,1
+Esophagus/Stomach,62,13,14,0
+Lymphoid,66,14,14,2
+Lung,86,18,19,0
+CNS/Brain,88,19,19,0
