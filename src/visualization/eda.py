@@ -67,10 +67,12 @@ def cohort_by_lineage(split: pd.Series, out: Path) -> None:
                 edgecolor="white", linewidth=2, label=name.capitalize())
         left += frame[name].to_numpy()
     excluded = frame["excluded"]
-    ax.barh(frame.index, excluded, left=left, color="white", edgecolor=NEUTRAL, hatch="////",
-            height=0.72, linewidth=0.8, label="Excluded (non-cancerous)")
-    for y, total in enumerate(frame.sum(axis=1)):
-        ax.text(total + 2, y, str(total), va="center", fontsize=8, color=TEXT_SECONDARY)
+    some = excluded > 0  # draw only real exclusions, so other rows get no empty outline
+    ax.barh(frame.index[some], excluded[some], left=left[some.to_numpy()], color="white", edgecolor=NEUTRAL,
+            hatch="////", height=0.72, linewidth=0.8, label="Excluded (non-cancerous)")
+    for y, (total, dropped) in enumerate(zip(frame.sum(axis=1), excluded, strict=True)):
+        label = f"{total} ({total - dropped} kept)" if dropped else str(total)
+        ax.text(total + 2, y, label, va="center", fontsize=8, color=TEXT_SECONDARY)
     ax.set_xlabel("Models")
     ax.set_title("Models per lineage, by split")
     ax.grid(axis="y", visible=False)
