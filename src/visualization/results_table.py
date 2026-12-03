@@ -33,7 +33,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from style import (CATEGORICAL, METRICS, MODEL_COLORS, MODELS, NEUTRAL, POST_HOC_MODELS, RESULTS, SURFACE, TEXT,
+from style import (CATEGORICAL, GRID, METRICS, MODEL_COLORS, MODELS, NEUTRAL, POST_HOC_MODELS, RESULTS, SURFACE, TEXT,
                    TEXT_SECONDARY, apply_style, markdown_table)
 
 STRATA = {
@@ -130,6 +130,24 @@ EFFECTS = [  # (source, comparison, label, colour) for the right panel
 ]
 
 
+def random_ranking_ap(quartiles: list[str], split_name: str = "test") -> list[float]:
+    """Expected AP of a random ranking per NormLRT quartile: the mean share of a line's measured
+    quartile genes that it depends on (probability > 0.5), over lines with at least one."""
+    from depsel import data
+
+    table = pd.read_parquet(data.ROOT / "selectivity" / "selectivity_train_seed189.parquet")
+    selective = data.load_selective_targets()
+    quartile = pd.qcut(table.loc[selective, "normlrt"], 4, labels=["Q1", "Q2", "Q3", "Q4"])
+    prob = data.subset(data.load_dependency_probability(), data.load_split(), split_name)
+    out = []
+    for q in quartiles:
+        p = prob[quartile.index[quartile == q]]
+        positives, measured = (p > 0.5).sum(1), p.notna().sum(1)
+        scored = positives > 0
+        out.append(float((positives[scored] / measured[scored]).mean()))
+    return out
+
+
 def spread_labels(values: list[float], gap: float) -> list[float]:
     """Nudge label heights apart by at least `gap`, keeping their order."""
     order = sorted(range(len(values)), key=lambda i: values[i])
@@ -156,7 +174,10 @@ def quartile_figure(groups: dict, wide_groups: dict | None, path: Path, table: P
     genes = [sources["locked"][q]["selective_genes"] for q in quartiles]
     x = list(range(len(quartiles)))
     ticks = [f"{q}\n{n} genes" for q, n in zip(quartiles, genes, strict=True)]
-    fig, (ax, right) = plt.subplots(1, 2, figsize=(13, 5.6), gridspec_kw={"width_ratios": [1.65, 1], "wspace": 0.42})
+    fig = plt.figure(figsize=(13, 6.2))
+    grid = fig.add_gridspec(2, 2, height_ratios=[5, 1.1], width_ratios=[1.65, 1], hspace=0.07, wspace=0.42)
+    ax, low = fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[1, 0])
+    right = fig.add_subplot(grid[:, 1])
 
     rows, label_ends = {}, []
     for source, model_id, label, colour, style in lines:
@@ -171,11 +192,30 @@ def quartile_figure(groups: dict, wide_groups: dict | None, path: Path, table: P
     for (label, end), y in zip(label_ends, spread_labels([e for _, e in label_ends], 0.022), strict=True):
         ax.annotate(label, (x[-1], end), xytext=(x[-1] + 0.12, y), textcoords="data", va="center", fontsize=9,
                     color=TEXT, linespacing=1.0)
-    ax.set_xticks(x, ticks)
-    ax.grid(axis="x", visible=False)
-    ax.set_xlim(-0.25, len(x) - 1 + 0.95)
-    ax.spines["bottom"].set_bounds(0, len(x) - 1)
-    ax.set_xlabel("Selective dependency genes in four equal groups,\nfrom least selective (Q1) to most selective (Q4)",
+    # Broken axis: the random-ranking reference sits far below the models, in its own strip.
+    chance = random_ranking_ap(quartiles)
+    rows["Random ranking (expected AP)"] = chance
+    low.plot(x, chance, color=NEUTRAL, linestyle=(0, (6, 2, 1, 2)), linewidth=1.5, marker="o", markersize=6,
+             markeredgecolor=SURFACE, markeredgewidth=1.5)
+    low.annotate("Random ranking", (x[-1], chance[-1]), xytext=(x[-1] + 0.12, chance[-1]), textcoords="data",
+                 va="center", fontsize=9, color=TEXT)
+    low.set_ylim(min(chance) - 0.03, max(chance) + 0.03)
+    low.set_yticks([0.05, 0.10, 0.15])
+    low.yaxis.set_major_formatter(matplotlib.ticker.FormatStrFormatter("%.2f"))
+    ax.set_ylim(0.39, 0.67)
+    for axis in (ax, low):
+        axis.set_xlim(-0.25, len(x) - 1 + 0.95)
+        axis.grid(axis="x", visible=False)
+    ax.spines["bottom"].set_visible(False)
+    ax.tick_params(axis="x", bottom=False, labelbottom=False)
+    low.spines["top"].set_visible(False)
+    low.spines["bottom"].set_bounds(0, len(x) - 1)
+    marks = dict(marker=[(-1, -0.5), (1, 0.5)], markersize=10, linestyle="none", color=GRID, mec=TEXT_SECONDARY,
+                 mew=1, clip_on=False)
+    ax.plot([0], [0], transform=ax.transAxes, **marks)
+    low.plot([0], [1], transform=low.transAxes, **marks)
+    low.set_xticks(x, ticks)
+    low.set_xlabel("Selective dependency genes in four equal groups,\nfrom least selective (Q1) to most selective (Q4)",
                   linespacing=1.4)
     ax.set_ylabel("Ranking accuracy (average precision)")
     ax.set_title("A simple linear model predicts selective dependencies best,\n"
@@ -212,15 +252,17 @@ def quartile_figure(groups: dict, wide_groups: dict | None, path: Path, table: P
     if "wide" in sources:  # scale reference: Elastic Net's lead over the improved DeepDEP in the top quartile
         top = sources["wide"][quartiles[-1]]["models"]
         lead = top["B1"]["metrics"]["mean_per_line_ap"] - top["W0"]["metrics"]["mean_per_line_ap"]
-        right.text(0.5, -0.2, f"For scale: in {quartiles[-1]}, Elastic Net leads the improved DeepDEP by {lead:.3f}",
+        right.text(0.5, -0.115, f"For scale: in {quartiles[-1]}, Elastic Net leads the improved DeepDEP by {lead:.3f}",
                    transform=right.transAxes, ha="center", va="top", fontsize=8.5, color=TEXT_SECONDARY)
     right.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:+.3f}" if v else "0"))
 
-    fig.text(0.01, -0.17,
+    fig.text(0.01, -0.165,
              "For each of 192 held-out cancer cell lines, each model ranks the selective genes by predicted dependency. "
              "Average precision is high when the genes the line truly depends on\n"
              "(DepMap probability > 0.5) come first; each point averages it over all 192 lines. Selective = dependency "
              "concentrated in a subset of cell lines, measured on training lines only (NormLRT).\n"
+             "Random ranking = the expected AP if genes were ordered at random: the share of a line's ranked genes it "
+             "depends on. It falls with selectivity because each line depends on fewer of the most selective genes.\n"
              "DeepDEP values are averages over 5 training runs; the improved DeepDEP's two lines overlap almost exactly. "
              "Right: bars are 95% bootstrap intervals over cell lines; the emphasis was 2× weight\n"
              "on selective genes for the published model and 10× (chosen on validation) for the improved one. "

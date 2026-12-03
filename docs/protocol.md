@@ -170,3 +170,12 @@ Steps 2 and 3 of the order above (the stopping-rule runs, and E1/EA1) were never
 - **H2, number of lines.** Refitting on 25%, 50%, 75% and 100% of training lines gave AP 0.580, 0.597, 0.606 and 0.612. That is about +0.015 per doubling, still rising but slowing. More lines would help modestly.
 - **H3, weighting the dependent lines.** Giving each gene's dependent training lines (probability > 0.5) 2×, 5× or 10× weight lowered AP: 0.609, 0.599 and 0.586. Rejected in this form.
 - **H4, genotype-defined dependencies.** On the most selective quartile, 14 hand-curated genotype-defined dependencies were predicted better from expression than the other 294 genes: median Elastic Net per-gene r 0.49 vs 0.37, Mann-Whitney p = 0.026. Rejected: expression often reflects the genotype. HRAS (r 0.11) and NRAS (0.29) are exceptions.
+
+**Follow-up** (`pixi run -e training selectivity-followup`, `results/tables/selectivity_followup.md`; validation only):
+- **H5, dependent-line count.** Per-gene accuracy rises with the number of training lines that depend on a gene: Spearman 0.35 for Elastic Net per-gene r. Within every count band it also rises from the least to the most selective quartile. NormLRT barely correlates with that count (Spearman −0.07). So the most selective genes are not harder to predict per gene; genes with few dependent lines are hard in every quartile.
+  - The falling AP across quartiles reflects fewer positives per line. On test, lines depend on 55 Q1 genes but 30 Q4 genes, so a random ranking scores 0.142 vs 0.078. Relative to that baseline, Elastic Net is 4.6× above chance in Q1 and 7.0× in Q4.
+  - The quartile figure now shows this random-ranking reference.
+- **H6, ranking loss.** The per-gene ridge was fine-tuned with its own objective plus λ × ListNet over each line's selective genes. The learning rate, λ and stopping step were chosen on an inner 80/20 split of training lines.
+  - With Adam at learning rate 1e-3, the optimizer alone moved the model off the ridge solution. AP fell to 0.54–0.58, an artefact of the optimizer rather than of the loss.
+  - At 1e-5 and 1e-4, with a λ = 0 optimizer-only control, the best inner-chosen run reached validation AP 0.6076, against 0.6073 for the ridge on the same 80% of lines (+0.0003). At 1e-4 the ridge itself was best.
+  - A ranking objective adds nothing measurable to a per-gene linear model.
