@@ -97,7 +97,7 @@ It expects both Colab ZIPs in the repo root and the seed-189 DeepDEP downloads i
 
 These were planned after the preregistered test results were seen. They are reported separately and never modify `results/final_evaluation/`.
 
-**Improved DeepDEP (wide and deep).** `--architecture wide-deep` replaces DeepDEP's TCGA expression encoder with a frozen per-gene ridge regression on 50 expression summary components fit on the training lines. DeepDEP's fingerprint encoder and predictor learn the remainder. It trains W0, or W1/WA1 with the weighting flags. The full pipeline takes about 35–45 minutes on an Apple-silicon GPU: a weight sweep at 2×, 5× and 10× on seed 189, then W0, W1 and WA1 × seeds 189–193.
+**Improved DeepDEP (wide and deep).** `--architecture wide-deep` replaces DeepDEP's TCGA expression encoder with a frozen per-gene ridge regression on 50 expression summary components fit on the training lines. DeepDEP's fingerprint encoder and predictor learn the remainder. It trains W0, or W1/WA1 with the weighting flags. The full pipeline takes about 35–45 minutes on an M4 Pro GPU: a weight sweep at 2×, 5× and 10× on seed 189, then W0, W1 and WA1 × seeds 189–193.
 
 ```bash
 pixi run --locked -e training wide-deep-pipeline                        # results/wide_deep/
@@ -107,7 +107,6 @@ git add docs/wide_deep_evaluation.json && git commit                    # lock b
 pixi run --locked -e training wide-deep-evaluate test                   # once; results/wide_deep_evaluation/
 ```
 
-The test step has already been run and refuses to run again. Background and results: [`docs/deepdep_paper_issues.md`](docs/deepdep_paper_issues.md) §8.
 
 **Diagnostics and hypothesis checks** (training and validation data only):
 
@@ -166,7 +165,7 @@ pixi installs Python and R, with all packages, from conda-forge. Run commands wi
 ├── capsule-7914207/                       # not in Git; DeepDEP Code Ocean v1 capsule (step 6)
 ├── docs/
 │   ├── README.md                          # index of the docs
-│   ├── findings.md                        # start here: plain-language summary of the results
+│   ├── findings.md                        # start here: summary of the results
 │   ├── models.md                          # what each model is, including the wide-and-deep DeepDEP
 │   ├── protocol.md                        # preregistered protocol; §11 logs the post hoc analyses
 │   ├── deepdep_paper_issues.md            # why DeepDEP trails Elastic Net, and the wide-and-deep fix

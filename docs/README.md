@@ -4,7 +4,7 @@ Start with **`findings.md`**.
 
 | File | What it covers |
 | --- | --- |
-| `findings.md` | Plain-language summary of the project's results and why they came out that way |
+| `findings.md` | Summary of the project's results and why they came out that way |
 | `models.md` | What each model is and how it works, including the wide-and-deep DeepDEP built for this project |
 | `protocol.md` | The preregistered protocol: models, loss, metrics, statistics and leakage checklist. §11 logs every post hoc analysis in the order it was done. |
 | `deepdep_paper_issues.md` | Why DeepDEP trails Elastic Net: the inactive bottleneck in the published model, its collapse in our retraining, the paper's comparisons, and the wide-and-deep fix |
