@@ -2,13 +2,17 @@
 
 Post hoc analysis (protocol §11), written after the locked test results. It explains why Exp-DeepDEP (M0, M1) did not beat a per-gene mean while Elastic Net (B1) did, and how the original paper could report the opposite. Unless marked as test results, every number here comes from training or validation data.
 
+**How to read this document.** For the short version, see `docs/findings.md`.
+- §1 (the inactive bottleneck), §4 (the paper's comparisons) and §8 (the wide-and-deep fix and its test result) are the current findings.
+- §2–3 and §5–7 record the exploration that led there: the collapse in our retraining, attempted fixes, and the gene-embedding comparison. Their conclusions are summarized in the Summary below.
+
 **Code and results for §§2–8.** The final, maintained pipeline is the locked evaluation plus the wide-and-deep pipeline in §8 (`scripts/run_wide_deep_pipeline.py`, `scripts/evaluate_wide_deep.py`). The exploratory runs below were removed from the working tree afterwards:
 - the learned-embedding and random-encoder runs (E0, E0R) and the stabilizer options (§§2, 3, 6, 7);
 - the stabilized fingerprint runs (M0R, §7);
 - the first 15-epoch wide-and-deep trial (§8, "Result");
 - the validation comparisons from `scripts/compare_validation.py`.
 
-Their code, trainer options and result files remain at commit `2175eae`, which is also the commit that locked the wide-and-deep test evaluation. Paths below marked "at `2175eae`" refer to that commit.
+This document keeps their numbers and the settings used, which is enough to follow the reasoning. Their code and result files are no longer part of the repository.
 
 **Paper:** Chiu et al., "Predicting and characterizing a cancer dependency map of tumors with deep learning," *Sci. Adv.* 2021, 7:eabh1275. Read from the open-access copy, <https://pmc.ncbi.nlm.nih.gov/articles/PMC8378822/>. Quotes are verbatim from the article. Items marked *(summary)* come from a machine summary of the later sections and the methods, not checked word for word. The supplementary figures and tables were not read.
 
@@ -18,8 +22,9 @@ Their code, trainer options and result files remain at commit `2175eae`, which i
 2. In our retraining, the bottleneck often switches off **completely** within the first epoch. The model then predicts a fixed value per gene for every cell line. This happened in 4 of the 15 locked checkpoints and in both post hoc variants.
 3. Neither the TCGA pretraining nor the fingerprint encoder is the root cause. A randomly initialized encoder with a learned gene embedding collapses in the same way. Standardizing the inputs and starting predictions at the mean do not prevent it either. What prevents it is the zero floor of the ReLU at the 50-unit bottleneck: once every unit is below zero for every line, no gradient reaches the encoder.
 4. With a LeakyReLU bottleneck (together with standardized inputs and a mean-start output), the expression pathway survives. A 12-epoch run at seed 189 reached validation AP 0.563. That beats the gene mean and collapsed M0 clearly, but only ties the lineage mean and stays well below Elastic Net (§6).
-5. With the pathway stabilized, CGP fingerprints beat a learned gene embedding (validation AP 0.570 vs 0.561 over 3 seeds; §7). The stabilized fingerprint model is the best DeepDEP configuration so far and beats the lineage mean, but it remains about 0.044 AP below Elastic Net.
+5. With the pathway stabilized, CGP fingerprints beat a learned gene embedding (validation AP 0.570 vs 0.561 over 3 seeds; §7). The stabilized fingerprint model beats the lineage mean, but it remains about 0.044 AP below Elastic Net.
 6. The paper's advantage over conventional ML rests on weak baselines, no gene-mean or lineage baseline, a pooled correlation dominated by differences between genes, and a 28-line test set.
+7. The information is in the input. A per-gene ridge on DeepDEP's own expression input matches Elastic Net, and one on 50 summary components nearly does. Replacing the bottleneck with such a ridge plus DeepDEP's fingerprint encoder and predictor (wide and deep, §8) reaches test AP 0.607, against 0.554 for the published DeepDEP and 0.614 for Elastic Net. The deep part adds almost nothing on top of the ridge, and the selectivity-aware version scores the same as the random-gene control.
 
 ## 1. The bottleneck is almost entirely inactive
 
@@ -53,7 +58,7 @@ On test, the collapsed checkpoints score AP 0.544–0.546, below B0 at 0.547. Le
 
 ## 3. Why it collapses
 
-During the first epoch of E0 (seed 189, locked optimizer and batch size; `scripts/diagnose_deepdep_collapse.py` part 2 at `2175eae`):
+During the first epoch of E0 (seed 189, locked optimizer and batch size; traced by an earlier version of `scripts/diagnose_deepdep_collapse.py`):
 
 | Encoder | Active units at start | Batch losses early on | Active units over the first epoch (of ~7,100 batches) |
 | --- | --- | --- | --- |
@@ -94,7 +99,7 @@ All runs use E0R: a learned gene embedding and a randomly initialized encoder. E
 
 The first row predates the per-epoch unit log and was checked on its final checkpoint. The trainer's mean-start option zeros the final layer's weights and sets its bias to the mean training effect. LeakyReLU uses slope 0.01.
 
-Validation comparison of the LeakyReLU run (`results/validation_comparison/E0R_vs_M0.md` at `2175eae`, 10,000 paired bootstrap resamples over 192 validation lines):
+Validation comparison of the LeakyReLU run (10,000 paired bootstrap resamples over 192 validation lines):
 
 | Model | Validation AP | Selective per-gene r | E0R − model, AP [95% CI] |
 | --- | --- | --- | --- |
@@ -115,7 +120,7 @@ Validation comparison of the LeakyReLU run (`results/validation_comparison/E0R_v
 
 ## 7. Fingerprints vs learned embedding, both stabilized (validation, seeds 189–191)
 
-This is the representation test from protocol §11. Both arms use all three fixes from §6 (`--encoder-init random --standardize-expression --output-init mean --bottleneck-activation leaky`). They differ only in `--gene-input`. To fit a one-hour budget, the runs use 3 seeds and at most 15 epochs, with the locked early stopping (validation MSE, patience 3). Report: `results/validation_comparison/E0R_vs_M0R.md` at `2175eae`, 10,000 paired bootstrap resamples over 192 validation lines.
+This is the representation test from protocol §11. Both arms use all three fixes from §6 (`--encoder-init random --standardize-expression --output-init mean --bottleneck-activation leaky`). They differ only in `--gene-input`. To fit a one-hour budget, the runs use 3 seeds and at most 15 epochs, with the locked early stopping (validation MSE, patience 3). Intervals use 10,000 paired bootstrap resamples over 192 validation lines.
 
 | Model | Validation AP (seed SD) | MSE | Selective per-gene r | Best epochs |
 | --- | --- | --- | --- | --- |
@@ -128,7 +133,7 @@ This is the representation test from protocol §11. Both arms use all three fixe
 
 E0R − M0R: AP −0.009 [−0.012, −0.006], per-gene r −0.017 [−0.023, −0.011], MSE +0.0011 [+0.0006, +0.0015]. E0R is worse on every metric, with the intervals excluding 0, and in every NormLRT quartile; the gap is largest in Q4 (−0.020).
 
-- **The learned embedding does not help. The CGP fingerprints are better.** This contradicts the shared-weights hypothesis from the training-only linear check (`results/tables/hypotheses.md`, H3), where tying coefficients to fingerprints hurt. Once the expression pathway survives, the fingerprints' sharing across related genes is an advantage. A free 50-d vector per gene, learned from 893 lines, overfits. E0R stopped early at epochs 7–8 for two of three seeds, while M0R was still improving at 14–15.
+- **The learned embedding does not help. The CGP fingerprints are better.** This contradicts the shared-weights hypothesis from the training-only linear check (`results/tables/deepdep_diagnosis/hypotheses.md`, H3), where tying coefficients to fingerprints hurt. Once the expression pathway survives, the fingerprints' sharing across related genes is an advantage. A free 50-d vector per gene, learned from 893 lines, overfits. E0R stopped early at epochs 7–8 for two of three seeds, while M0R was still improving at 14–15.
 - **The main fix is stabilization, not representation.** M0R beats every locked DeepDEP checkpoint on validation (best 0.558) and the lineage mean (by about +0.010 AP; no interval was computed for this pair). That makes it the only DeepDEP configuration so far that clearly uses expression beyond lineage.
 - **Elastic Net still wins by a wide margin:** about −0.044 AP and −0.10 per-gene r for M0R, in every NormLRT quartile. The original question (why B1 beats DeepDEP) now has a two-part answer:
   - the locked DeepDEP often ignored expression because of the bottleneck collapse;
@@ -170,7 +175,7 @@ The gap to Elastic Net is therefore about how much of the bottleneck the network
 
 **Cost.** Fitting the components and the wide part takes about 1 second. Training takes about 22 seconds per epoch on an Apple-silicon GPU (MPS), measured over 300 batches without saving anything.
 
-**Result** (validation, seeds 189–193, at most 15 epochs, locked early stopping; two runs at a time on the GPU, 18 minutes in total; `results/validation_comparison/W1_vs_W0.md` at `2175eae`, 10,000 paired bootstrap resamples over 192 validation lines):
+**Result** (validation, seeds 189–193, at most 15 epochs, locked early stopping; two runs at a time on the GPU, 18 minutes in total; 10,000 paired bootstrap resamples over 192 validation lines):
 
 | Model | Validation AP (seed SD) | MSE | Selective per-gene r | Best epochs |
 | --- | --- | --- | --- | --- |
@@ -193,7 +198,7 @@ The gap to Elastic Net is therefore about how much of the bottleneck the network
   - One deep architecture, with no tuning of its learning rate or regularization.
   - The wide part was fit on in-sample training residuals. Out-of-fold residuals might give the deep part a cleaner target, but a gain larger than the 0.013 gap to Elastic Net is unlikely given these results.
 
-**Full pipeline and test result** (post hoc, reported alongside the locked evaluation; lock `docs/wide_deep_evaluation.json` committed in 2175eae before the test split was scored; `results/wide_deep_evaluation/metrics.json`; 10,000 paired bootstrap resamples over 192 test lines).
+**Full pipeline and test result** (post hoc, reported alongside the locked evaluation; lock `docs/wide_deep_evaluation.json` committed before the test split was scored; `results/wide_deep_evaluation/metrics.json`; 10,000 paired bootstrap resamples over 192 test lines).
 
 - **Sweep:** on seed 189, W1 scored validation AP 0.6002 at 2×, 0.6006 at 5× and 0.6010 at 10×, so 10× was chosen.
 - **Final runs:** W0, W1 and WA1 × seeds 189–193, with the locked 100-epoch cap; best epochs were 1–7.
@@ -221,8 +226,6 @@ The gap to Elastic Net is therefore about how much of the bottleneck the network
 
 ## Reproducing
 
-Current code (sections 1 and 8):
-
 ```bash
 pixi run --locked -e training python scripts/diagnose_deepdep_collapse.py                # section 1, published encoder
 pixi exec --spec h5py --spec numpy --spec pandas \
@@ -231,17 +234,4 @@ pixi run --locked -e training wide-deep-pipeline                                
 pixi run --locked -e training wide-deep-evaluate validate                                   # section 8, needs the committed lock
 ```
 
-The test evaluation in §8 has already been run once and refuses to run again.
-
-The exploratory runs (sections 2, 3, 6, 7 and the 15-epoch trial in 8) need the code at `2175eae`. Check it out in a separate worktree so the current tree is untouched:
-
-```bash
-git worktree add ../189-project-2175eae 2175eae && cd ../189-project-2175eae
-# the trainer options used are listed in the §6 table and the §7 text; for example, §6 row 4:
-pixi run --locked -e training deepdep-train --gene-input embedding --encoder-init random \
-    --standardize-expression --output-init mean --bottleneck-activation leaky --seed 189 \
-    --device mps --max-epochs 12 --output-dir results/deepdep_e0r/quick_std_mean_leaky_seed189
-pixi run --locked -e training python scripts/diagnose_deepdep_collapse.py --device mps     # section 3 traces
-```
-
-The worktree needs its own `data/` (gitignored) and, for DeepDEP runs, the TCGA encoder (README step 6). On Apple-silicon GPUs, unit counts can differ by one or two between runs, because MPS is not bit-for-bit deterministic. The timing of the collapse is reproducible.
+Both diagnostics need the capsule data (README step 6). The test evaluation in §8 has already been run once and refuses to run again. The exploratory runs in sections 2, 3, 6 and 7, and the 15-epoch trial in section 8, are reported here for the record but are no longer reproducible from this repository.

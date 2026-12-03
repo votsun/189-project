@@ -1,12 +1,38 @@
 # Cancer Gene Dependency Prediction
 
-CS 189 bioinformatics project investigating whether a selectivity-aware training objective improves predictions of cancer gene dependencies.
+CS 189 bioinformatics project testing whether a selectivity-aware training objective improves predictions of cancer gene dependencies.
 
-Using DepMap gene expression and CRISPR gene-effect data, we will compare a standard DeepDEP model with a modified version that emphasizes genes whose effects vary across cancer cell lines. An Elastic Net model will serve as a baseline. Models will be evaluated on held-out cell lines, with selective dependency recovery assessed separately from overall prediction accuracy.
+Using DepMap gene expression and CRISPR gene-effect data, we compared a standard DeepDEP model with a version that puts extra weight on *selective* genes, those that only some cancer cell lines depend on. An Elastic Net model and two simple averages serve as baselines. All models are evaluated on held-out cell lines, with selective dependency recovery assessed separately from overall accuracy. The protocol was fixed in advance ([`docs/protocol.md`](docs/protocol.md)).
 
-## Getting started (new users)
+## Results at a glance
 
-The split, the selectivity results and the model inputs are committed, so you **do not** run those steps. You only rebuild the large data matrices that are too big for Git.
+| Model | Test AP (selective genes) |
+| --- | --- |
+| Average over all cell lines (B0) | 0.547 |
+| DeepDEP, standard (M0) | 0.554 |
+| DeepDEP, selectivity-aware (M1) | 0.557 |
+| Average for the cancer type (B0-L) | 0.572 |
+| DeepDEP, improved (W0, post hoc) | 0.607 |
+| **Elastic Net (B1)** | **0.614** |
+
+**Main conclusion: selectivity is the wrong thing to target, and how many cell lines show each dependency matters more.**
+- **On the improved DeepDEP, emphasizing selective genes does nothing.** It scores the same with 10× weight on selective genes as with the same weight on random genes (0.607). On the published DeepDEP the gain was small: +0.003 AP over standard, +0.002 over the random-gene control.
+- **Selective genes aren't the hard cases.** Per gene, more selective genes are predicted better by both the improved DeepDEP and Elastic Net. The hard cases are genes that few cell lines depend on.
+- **More cell lines help.** Accuracy rises about 0.015 AP per doubling of training lines, while every reweighting and ranking objective we tried left it flat or lower.
+- **Why DeepDEP lost.** The published DeepDEP mostly ignores expression: its pretrained 50-unit bottleneck has only 4 working units, and these often switch off during training. The improved DeepDEP replaces that bottleneck with a per-gene ridge and closes most of the gap to Elastic Net.
+- These conclusions come from post hoc analyses, reported alongside the preregistered result rather than in place of it.
+
+![Accuracy by selectivity group](results/figures/ap_by_normlrt_quartile.png)
+
+More information at **[`docs/findings.md`](docs/findings.md)**. 
+The tables are in [`results/tables/final/results_tables.md`](results/tables/final/results_tables.md). 
+[`results/README.md`](results/README.md) explains every results folder
+[`docs/README.md`](docs/README.md) explains what each documentation file covers
+[`docs/models.md](docs/models.md) explains each model tested
+
+## Getting started
+
+The split, the selectivity results and the model inputs are committed, so you **do not** rerun those steps. You only rebuild the large data matrices that are too big for Git.
 
 1. **Install [pixi](https://pixi.sh)**, then run `pixi install` in the repository. This creates the Python and R environment pinned in `pixi.lock`.
 2. **Download the DepMap data** (public release Q3 2026, <https://depmap.org/portal/data_page/?tab=allData>) into `data/initial/`:
@@ -28,7 +54,7 @@ The split, the selectivity results and the model inputs are committed, so you **
    pixi run test
    ```
    The integration tests in `tests/test_model_inputs.py` confirm that your matrices line up with the committed split, target genes and fingerprints.
-6. **Install the TCGA expression encoder (required for any DeepDEP training or evaluation).** DeepDEP's expression encoder starts from weights pretrained on TCGA tumours. They are not in Git (GPL-3.0 code from another project, 25 MB), and the Code Ocean code export leaves them out.
+6. **Install the TCGA expression encoder (needed for the published DeepDEP, M0/M1/A1).** DeepDEP's expression encoder starts from weights pretrained on TCGA tumours. They are not in Git (GPL-3.0 code from another project, 25 MB), and the Code Ocean code export leaves them out.
    - Download the Code Ocean v1 capsule (<https://codeocean.com/capsule/7914207/tree/v1>) *including its `data/` folder*, and unpack it at the repo root as `capsule-7914207/` (gitignored).
    - Copy the pickle into `data/external/deepdep/`. Keep the capsule copy.
    - Convert it to the NumPy file the models load:
@@ -38,28 +64,40 @@ The split, the selectivity results and the model inputs are committed, so you **
    pixi install --locked -e training
    pixi run --locked -e training python scripts/prepare_deepdep_weights.py data/external/deepdep/premodel_tcga_exp_500_200_50.pickle
    ```
-   The converter refuses any file whose SHA-256 is not `14747e39…a4e7` (the verified Code Ocean file). It writes `data/external/deepdep_tcga_expression_encoder.npz`, which must have SHA-256 `1f5e665d…8505`, the hash recorded in `docs/final_evaluation.json`. The final evaluator checks this hash, and `scripts/train_deepdep.py` stops with an error if the file is missing.
+   The converter refuses any file whose SHA-256 is not `14747e39…a4e7` (the verified Code Ocean file). It writes `data/external/deepdep_tcga_expression_encoder.npz`, which must have SHA-256 `1f5e665d…8505`, the hash recorded in `docs/final_evaluation.json`. The final evaluator checks this hash, and `scripts/train_deepdep.py` stops with an error if the file is missing. The improved DeepDEP does not need it.
 
-Models then load all data through `depsel.data` (see `docs/model_inputs.md`).
+Models load all data through `depsel.data` (see [`docs/model_inputs.md`](docs/model_inputs.md)). Commands marked `-e training` use the training environment (PyTorch, scikit-learn); install it once with `pixi install --locked -e training`.
 
-Run `pixi run python scripts/run_mean_baselines.py` to fit the gene and lineage means on the training split. Validation predictions and metrics go to `results/mean_baselines/`.
+## The preregistered pipeline
 
-To run the DeepDEP pilot, first install the TCGA encoder (step 6; background in [`docs/model_inputs.md` §4](docs/model_inputs.md#4-deepdep-what-is-known-and-what-part-3-must-confirm)). Then run:
+**Baselines.**
+- `pixi run python scripts/run_mean_baselines.py` fits the gene and cancer-type averages on the training split. Validation predictions and metrics go to `results/mean_baselines/`.
+- `pixi run --locked -e training elastic-net` fits Elastic Net. It tunes each target on the validation split and saves the fitted models, settings, validation predictions and metrics under `results/elastic_net/`.
 
-```bash
-pixi install --locked -e training
-pixi run --locked -e training deepdep-pilot
+**DeepDEP.**
+- `pixi run --locked -e training deepdep-pilot` is a short CPU pilot: unweighted MSE on 64 batches, saving validation predictions, metrics and timing under `results/deepdep_pilot/`.
+- `pixi run --locked -e training deepdep-train --seed 189 --device cpu` trains the standard model (M0).
+  - It visits every measured training pair each epoch, validates after every epoch, and stops after three epochs without improving validation MSE or at 100 epochs.
+  - It saves `latest.pt` after each epoch and exports `best.pt`, validation predictions and metrics to `results/deepdep_m0/seed189/`. Add `--resume` to continue a run.
+  - In a CUDA notebook environment, run `PYTHONPATH=src python scripts/train_deepdep.py --seed 189 --device cuda` from the project directory.
+- Add `--selective-weight 2` for the selectivity-aware model (M1). Pairs involving selective targets get twice the weight; the validation metrics and stopping rule are unchanged. Results go to `results/deepdep_m1/weight2/seed189/`.
+- Add `--random-gene-control` alongside `--selective-weight 2` for the control (A1). It puts the same weight on a fixed random set of 1,547 targets and still scores validation on the selective set. Results go to `results/deepdep_a1/weight2/seed189/`.
+
+**Final evaluation.** `scripts/evaluate_final.py` verifies the saved checkpoints and inputs against `docs/final_evaluation.json`, then scores the test split once:
 ```
+pixi run --locked -e training python scripts/evaluate_final.py test
+```
+It expects both Colab ZIPs in the repo root and the seed-189 DeepDEP downloads in `~/Downloads` (override with `--seed189-dir`). It saves predictions and bootstrap results in `results/final_evaluation/` and refuses to rerun once they exist. This has already been run.
 
-The CPU pilot fits unweighted MSE on 64 batches of measured training pairs and saves validation predictions, metrics and timing under `results/deepdep_pilot/`.
+**Tables and figures.**
+- `pixi run results-table` writes `results/tables/final/` and the selectivity figure.
+- `pixi run eda` writes the data overview figures in `results/figures/eda/`.
 
-Run `pixi run --locked -e training deepdep-train --seed 189 --device cpu` for the full unweighted DeepDEP baseline. It visits every measured training pair each epoch, validates after every epoch, and stops after three epochs without improving validation MSE or at 100 epochs. It saves `latest.pt` after each epoch and exports `best.pt`, validation predictions and metrics to `results/deepdep_m0/seed189/`. Add `--resume` to continue that run. In a CUDA-enabled notebook environment, run `PYTHONPATH=src python scripts/train_deepdep.py --seed 189 --device cuda` from the project directory.
+## Post hoc analyses
 
-Add `--selective-weight 2` to train the selectivity-weighted model with the same settings. This applies twice the weight to measured pairs involving selective targets and keeps the same validation metrics and stopping rule. Its results go to `results/deepdep_m1/weight2/seed189/`.
+These were planned after the preregistered test results were seen. They are reported separately and never modify `results/final_evaluation/`.
 
-Add `--random-gene-control` alongside `--selective-weight 2` to fit A1. It applies the same weight to a fixed random set of 1,547 targets and scores validation on the original selective set. Its results go to `results/deepdep_a1/weight2/seed189/`.
-
-**Post hoc wide-and-deep variant** ([`docs/deepdep_paper_issues.md`](docs/deepdep_paper_issues.md) §8). `--architecture wide-deep` replaces DeepDEP's TCGA expression encoder with a frozen per-gene ridge regression on 50 training principal components of expression, and keeps DeepDEP's fingerprint encoder and predictor to learn the remainder. It trains W0, or W1/WA1 with the weighting flags, and needs no TCGA encoder file. Run the full pipeline (weight sweep at 2×, 5× and 10× on seed 189, then W0, W1 and WA1 × seeds 189–193; about 35–45 minutes on an Apple-silicon GPU) with:
+**Improved DeepDEP (wide and deep).** `--architecture wide-deep` replaces DeepDEP's TCGA expression encoder with a frozen per-gene ridge regression on 50 expression summary components fit on the training lines. DeepDEP's fingerprint encoder and predictor learn the remainder. It trains W0, or W1/WA1 with the weighting flags. The full pipeline takes about 35–45 minutes on an Apple-silicon GPU: a weight sweep at 2×, 5× and 10× on seed 189, then W0, W1 and WA1 × seeds 189–193.
 
 ```bash
 pixi run --locked -e training wide-deep-pipeline                        # results/wide_deep/
@@ -69,11 +107,18 @@ git add docs/wide_deep_evaluation.json && git commit                    # lock b
 pixi run --locked -e training wide-deep-evaluate test                   # once; results/wide_deep_evaluation/
 ```
 
-The test evaluation is post hoc, reported alongside the locked results, and never modifies `results/final_evaluation/`. Why the locked DeepDEP's bottleneck switches off and its predictions stop varying across lines is covered in the same document; `scripts/diagnose_deepdep_collapse.py` reproduces the checks on the published encoder. The exploratory runs that led to the wide-and-deep design (learned gene embeddings, random encoders and bottleneck stabilizers, and the first 15-epoch wide-and-deep trial) were removed in the cleanup. Their code and results remain at commit `2175eae`. Checkpoints (`*.pt`) are gitignored. Everything else under `results/` is committed.
+The test step has already been run and refuses to run again. Background and results: [`docs/deepdep_paper_issues.md`](docs/deepdep_paper_issues.md) §8.
 
-Run `pixi run --locked -e training elastic-net` for the Elastic Net baseline. It tunes each target on the validation split and saves the fitted models, settings, validation predictions and metrics under `results/elastic_net/`.
+**Diagnostics and hypothesis checks** (training and validation data only):
 
-The final evaluator uses `docs/final_evaluation.json` to verify the saved checkpoints and inputs. Run `pixi run --locked -e training python scripts/evaluate_final.py test` after the lock and location record are committed. The evaluator expects both Colab ZIPs in the repo root and the seed-189 DeepDEP downloads in `~/Downloads` (override with `--seed189-dir`). It saves the prediction matrices and bootstrap results in `results/final_evaluation/` and refuses to rerun if final results already exist.
+| Command | What it checks | Output |
+| --- | --- | --- |
+| `pixi run --locked -e training python scripts/diagnose_deepdep_collapse.py` | Active bottleneck units in the published encoder (needs the capsule data) | printed |
+| `pixi run --locked -e training hypotheses` | Why DeepDEP trails Elastic Net: biomarkers, representations, shared weights | `results/tables/deepdep_diagnosis/` |
+| `pixi run --locked -e training selectivity-hypotheses` | Why selectivity weighting barely helps: more lines (H2), weighting dependent lines (H3), genotype-defined genes (H4) | `results/tables/selectivity/` |
+| `pixi run --locked -e training selectivity-followup` | Dependent-line counts (H5) and a ranking loss (H6) | `results/tables/selectivity/` |
+
+Checkpoints (`*.pt`) are gitignored. Everything else under `results/` is committed.
 
 ## What is committed and what is generated
 
@@ -87,7 +132,7 @@ The final evaluator uses `docs/final_evaluation.json` to verify the saved checkp
 | 4,100 target genes, CGP fingerprints, DeepDEP expression gene list | `model_inputs/` | Yes | Committed |
 | DeepDEP Code Ocean capsule (code and data) | `capsule-7914207/` | No: third-party, GPL-3.0 | Download (step 6) |
 | TCGA expression encoder (pickle and converted `.npz`) | `data/external/deepdep/`, `data/external/deepdep_tcga_expression_encoder.npz` | No | Step 6 |
-| Predictions, metrics, tables and figures | `results/` | Yes | Committed |
+| Predictions, metrics, tables and figures | `results/` (see [`results/README.md`](results/README.md)) | Yes | Committed |
 | Model checkpoints (`*.pt`, up to ~100 MB each) | `results/**/` | No: gitignored | Training scripts |
 
 ## Rebuilding the committed outputs (maintainers only)
@@ -120,11 +165,18 @@ pixi installs Python and R, with all packages, from conda-forge. Run commands wi
 │   └── processed/                         # aligned matrices (notebook, model-inputs)
 ├── capsule-7914207/                       # not in Git; DeepDEP Code Ocean v1 capsule (step 6)
 ├── docs/
-│   ├── protocol.md                        # experimental protocol: models, loss, metrics, statistics, leakage checklist
-│   ├── model_inputs.md                    # target genes and model inputs for Parts 3+
+│   ├── README.md                          # index of the docs
+│   ├── findings.md                        # start here: plain-language summary of the results
+│   ├── models.md                          # what each model is, including the wide-and-deep DeepDEP
+│   ├── protocol.md                        # preregistered protocol; §11 logs the post hoc analyses
+│   ├── deepdep_paper_issues.md            # why DeepDEP trails Elastic Net, and the wide-and-deep fix
 │   ├── splits.md                          # split rules and the locked selective-gene definition
 │   ├── normlrt.md                         # NormLRT method and validation against R
-│   └── deepdep_paper_issues.md            # post hoc: DeepDEP bottleneck collapse and the paper's comparisons
+│   ├── model_inputs.md                    # target genes and model inputs
+│   ├── literature.md                      # prior work
+│   ├── final_evaluation.json              # lock for the preregistered test evaluation (do not edit)
+│   ├── final_evaluation_location.json     # where the locked results live (do not edit)
+│   └── wide_deep_evaluation.json          # lock for the post hoc wide-and-deep test evaluation (do not edit)
 ├── notebooks/
 │   └── 01_depmap_data_preparation.ipynb   # match and align the DepMap files
 ├── scripts/
@@ -134,28 +186,58 @@ pixi installs Python and R, with all packages, from conda-forge. Run commands wi
 │   ├── build_deepdep_expression.py        # pixi run deepdep-expression
 │   ├── export_prep4deepdep.R              # converts DeepDEP's .RData references to text
 │   ├── validate_normlrt.py                # pixi run validate-normlrt
+│   ├── normlrt_reference.R                # DepMap portal NormLRT in R (validation only)
 │   ├── prepare_deepdep_weights.py         # TCGA encoder pickle -> data/external/*.npz (step 6)
+│   ├── run_mean_baselines.py              # gene and cancer-type averages (B0, B0-L)
+│   ├── train_elastic_net.py               # pixi run -e training elastic-net (B1)
+│   ├── run_deepdep_pilot.py               # pixi run -e training deepdep-pilot
 │   ├── train_deepdep.py                   # pixi run -e training deepdep-train (M0/M1/A1, W0/W1/WA1)
+│   ├── evaluate_final.py                  # preregistered test evaluation (locked)
 │   ├── run_wide_deep_pipeline.py          # pixi run -e training wide-deep-pipeline (post hoc)
 │   ├── evaluate_wide_deep.py              # pixi run -e training wide-deep-evaluate (post hoc)
-│   ├── diagnose_deepdep_collapse.py       # bottleneck activity checks (post hoc)
-│   └── normlrt_reference.R                # DepMap portal NormLRT in R (validation only)
+│   └── diagnose_deepdep_collapse.py       # bottleneck activity checks (post hoc)
 ├── model_inputs/                          # 4,100 target genes, CGP fingerprints, DeepDEP expression gene list
-├── results/                               # model and evaluation outputs
+├── results/
+│   ├── README.md                          # what each results folder holds and which command made it
+│   ├── final_evaluation/                  # preregistered test predictions and metrics (locked)
+│   ├── final_evaluation_validation/       # the same models on validation (locked)
+│   ├── metrics.json                       # preregistered test metrics (locked)
+│   ├── wide_deep/                         # wide-and-deep weight sweep and final runs (locked)
+│   ├── wide_deep_evaluation/              # wide-and-deep test predictions and metrics (locked)
+│   ├── wide_deep_evaluation_validation/   # wide-and-deep on validation (locked)
+│   ├── mean_baselines/                    # B0 and B0-L validation predictions
+│   ├── elastic_net/                       # B1 fitted models and validation predictions
+│   ├── deepdep_pilot/                     # CPU timing pilot
+│   ├── tables/
+│   │   ├── final/                         # results Tables 1–5 (results_tables.md has all five)
+│   │   ├── deepdep_diagnosis/             # why DeepDEP trails Elastic Net
+│   │   └── selectivity/                   # why selectivity weighting barely helps (H2–H6)
+│   └── figures/
+│       ├── ap_by_normlrt_quartile.png     # main figure: accuracy by selectivity group
+│       └── eda/                           # data overview figures
 ├── selectivity/                           # training-only NormLRT table and the 1,578 selective genes
 ├── splits/                                # locked train/validation/test split (seed 189)
 ├── src/
 │   ├── depsel/
-│   │   ├── data.py                        # loaders for all model inputs (use these in Parts 3+)
+│   │   ├── data.py                        # loaders for all model inputs
 │   │   ├── deepdep_inputs.py              # builds the DeepDEP-ordered expression matrix
 │   │   ├── gene_ids.py                    # map old gene symbols to DepMap columns via HGNC
 │   │   ├── normlrt.py                     # NormLRT (Python port of the DepMap portal code)
 │   │   ├── selectivity.py                 # training-only selectivity table and gene selection
 │   │   ├── splits.py                      # patient-grouped, lineage-stratified split
-│   │   ├── deepdep.py                     # Exp-DeepDEP (locked; hashed by the final evaluation)
-│   │   ├── deepdep_wide.py                # post hoc wide-and-deep Exp-DeepDEP
+│   │   ├── elastic_net.py                 # Elastic Net baseline (locked)
+│   │   ├── deepdep.py                     # Exp-DeepDEP (locked)
+│   │   ├── deepdep_wide.py                # wide-and-deep Exp-DeepDEP (post hoc)
+│   │   ├── evaluation.py                  # validation metrics (locked)
+│   │   ├── final_metrics.py               # test metrics and paired bootstrap (locked)
 │   │   └── provenance.py                  # file hashes, git and package versions for output records
-│   └── visualization/                     # results tables, EDA figures, hypothesis checks
+│   └── visualization/
+│       ├── style.py                       # shared colours, names and plot style
+│       ├── results_table.py               # pixi run results-table
+│       ├── eda.py                         # pixi run eda
+│       ├── hypotheses.py                  # pixi run -e training hypotheses
+│       ├── selectivity_hypotheses.py      # pixi run -e training selectivity-hypotheses
+│       └── selectivity_followup.py        # pixi run -e training selectivity-followup
 ├── tests/                                 # unit tests (pixi run test)
 ├── pixi.lock                              # locked environment
 ├── pyproject.toml                         # package, pixi environment and tasks

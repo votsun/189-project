@@ -19,7 +19,7 @@ H4  Can expression see the drivers? Elastic Net's validation per-gene r on
     known to be defined by genotype (mutation, fusion, amplification, deletion
     or microsatellite instability) against the other Q4 genes.
 
-Writes results/tables/selectivity_hypotheses.{md} and h2/h3/h4 CSVs.
+Writes results/tables/selectivity/selectivity_hypotheses.md and h2/h3/h4 CSVs.
 
     pixi run --locked -e training selectivity-hypotheses
 """
@@ -35,7 +35,7 @@ from depsel.deepdep_wide import RIDGE_ALPHAS, fit_wide
 from depsel.evaluation import validation_metrics
 from style import RESULTS, markdown_table
 
-OUT = RESULTS / "tables"
+OUT = RESULTS / "tables" / "selectivity"
 FRACTIONS = (0.25, 0.5, 0.75, 1.0)
 REPEATS = 3
 DEPENDENT_WEIGHTS = (1, 2, 5, 10)

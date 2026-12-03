@@ -126,7 +126,7 @@ Check each item before the final test run, and record the result in the Part 4 r
 
 Everything in this section was planned **after** the locked test results (`results/metrics.json`) were seen. It does not change §4–§8 or the primary result, and it is reported separately as post hoc.
 
-**Motivation.** Elastic Net (B1) beat M0 and M1 on every test metric and in every stratum, and M0 was barely better than the per-gene mean (B0). Training-only checks (`pixi run -e training hypotheses`, `results/tables/hypotheses.md`) point to two causes:
+**Motivation.** Elastic Net (B1) beat M0 and M1 on every test metric and in every stratum, and M0 was barely better than the per-gene mean (B0). Training-only checks (`pixi run -e training hypotheses`, `results/tables/deepdep_diagnosis/hypotheses.md`) point to two causes:
 
 - **Gene representation.** On the same 50 expression components, forcing each gene's coefficients to be a function of its CGP fingerprint lowered the 5-fold training CV correlation for 86% of targets, compared with free per-gene coefficients.
 - **Stopping rule.** The locked runs stopped after 3 epochs without improvement in overall validation MSE, which mostly rewards getting gene means right. Best epochs were 3–15.
@@ -162,16 +162,16 @@ The stopping rule is a separate factor, set with `--patience` (default 3) and `-
 - the first-epoch traces in `scripts/diagnose_deepdep_collapse.py`;
 - the E0, E0R, M0R and 15-epoch wide-and-deep result folders.
 
-Steps 2 and 3 of the order above (the stopping-rule runs, and E1/EA1) were never run. Everything above stays reproducible from commit `2175eae`.
+Steps 2 and 3 of the order above (the stopping-rule runs, and E1/EA1) were never run. The numbers above remain the record of those analyses.
 
-`scripts/train_deepdep.py` is one of the files hashed by `docs/wide_deep_evaluation.json`, so its current hash no longer matches that lock. The lock and its checkpoints refer to the trainer at `2175eae`. The cleanup only removed options; the locked DeepDEP path keeps the configuration the locked checkpoints record. The wide-and-deep path was checked against the `2175eae` trainer by training one CPU epoch of W1 (`--architecture wide-deep --selective-weight 10 --seed 189 --device cpu --max-epochs 1`) with each. The trained weights, the expression summary and the validation predictions were bit-for-bit identical. The only config difference was the recorded trainer hash.
+`scripts/train_deepdep.py` is one of the files hashed by `docs/wide_deep_evaluation.json`, so its current hash no longer matches that lock. The lock and its checkpoints refer to the trainer as it was before the cleanup. The cleanup only removed options; the locked DeepDEP path keeps the configuration the locked checkpoints record. The wide-and-deep path was checked against the pre-cleanup trainer by training one CPU epoch of W1 (`--architecture wide-deep --selective-weight 10 --seed 189 --device cpu --max-epochs 1`) with each. The trained weights, the expression summary and the validation predictions were bit-for-bit identical. The only config difference was the recorded trainer hash.
 
-**Why selectivity weighting barely helps** (`pixi run -e training selectivity-hypotheses`, `results/tables/selectivity_hypotheses.md`; validation only). Selective targets already carry 55%, 75% and 86% of the loss at 2×, 5× and 10× gene weight. The checks use a per-gene ridge on DeepDEP's expression input (validation AP 0.612).
+**Why selectivity weighting barely helps** (`pixi run -e training selectivity-hypotheses`, `results/tables/selectivity/selectivity_hypotheses.md`; validation only). Selective targets already carry 55%, 75% and 86% of the loss at 2×, 5× and 10× gene weight. The checks use a per-gene ridge on DeepDEP's expression input (validation AP 0.612).
 - **H2, number of lines.** Refitting on 25%, 50%, 75% and 100% of training lines gave AP 0.580, 0.597, 0.606 and 0.612. That is about +0.015 per doubling, still rising but slowing. More lines would help modestly.
 - **H3, weighting the dependent lines.** Giving each gene's dependent training lines (probability > 0.5) 2×, 5× or 10× weight lowered AP: 0.609, 0.599 and 0.586. Rejected in this form.
 - **H4, genotype-defined dependencies.** On the most selective quartile, 14 hand-curated genotype-defined dependencies were predicted better from expression than the other 294 genes: median Elastic Net per-gene r 0.49 vs 0.37, Mann-Whitney p = 0.026. Rejected: expression often reflects the genotype. HRAS (r 0.11) and NRAS (0.29) are exceptions.
 
-**Follow-up** (`pixi run -e training selectivity-followup`, `results/tables/selectivity_followup.md`; validation only):
+**Follow-up** (`pixi run -e training selectivity-followup`, `results/tables/selectivity/selectivity_followup.md`; validation only):
 - **H5, dependent-line count.** Per-gene accuracy rises with the number of training lines that depend on a gene: Spearman 0.35 for Elastic Net per-gene r. Within every count band it also rises from the least to the most selective quartile. NormLRT barely correlates with that count (Spearman −0.07). So the most selective genes are not harder to predict per gene; genes with few dependent lines are hard in every quartile.
   - The falling AP across quartiles reflects fewer positives per line. On test, lines depend on 55 Q1 genes but 30 Q4 genes, so a random ranking scores 0.142 vs 0.078. Relative to that baseline, Elastic Net is 4.6× above chance in Q1 and 7.0× in Q4.
   - The quartile figure now shows this random-ranking reference.

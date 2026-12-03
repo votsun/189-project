@@ -3,7 +3,7 @@
 No test data are read. Every number comes from the 893 training lines, using
 5-fold cross-validation over lines where a model is fit, so these checks cannot
 leak into the locked test comparison. Results go to
-results/tables/hypotheses.md.
+results/tables/deepdep_diagnosis/hypotheses.md.
 
 H1  Biomarker access: for each target, the single expression gene most
     correlated with its gene effect, and whether that gene is among Elastic
@@ -169,7 +169,7 @@ def main() -> None:
     text = "# Training-only hypothesis checks\n\n" + "\n\n".join(
         f"## {title}\n\n{markdown_table(table.astype(str), '')}" + (f"\n\n{note}" if note else "")
         for title, table, note in sections) + "\n"
-    out = RESULTS / "tables" / "hypotheses.md"
+    out = RESULTS / "tables" / "deepdep_diagnosis" / "hypotheses.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text)
     print(text)

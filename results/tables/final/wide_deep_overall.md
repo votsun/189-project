@@ -11,4 +11,4 @@
 | Selectivity-aware wide-and-deep (10×) | 0.607 ± 0.0001 | 0.838 | 0.271 | 0.671 | 0.915 | 0.0457 | 0.0795 | 0.1979 |
 | Wide-and-deep random-gene control (10×) | 0.607 ± 0.0001 | 0.838 | 0.271 | 0.671 | 0.915 | 0.0457 | 0.0795 | 0.1979 |
 
-Post hoc, reported alongside Tables 1–3: designed after the locked evaluation was opened (docs/deepdep_paper_issues.md §8). Lock committed in 2175eae before the test split was scored; selective weight 10× chosen on validation. W rows are means over seeds 189–193; the other rows are the locked predictions, rescored with the same bootstrap.
+Post hoc, reported alongside Tables 1–3: designed after the locked evaluation was opened (docs/deepdep_paper_issues.md §8). Lock committed before the test split was scored; selective weight 10× chosen on validation. W rows are means over seeds 189–193; the other rows are the locked predictions, rescored with the same bootstrap.

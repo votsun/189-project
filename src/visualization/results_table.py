@@ -1,6 +1,6 @@
 """Summarize the locked test evaluation (results/metrics.json) as tables.
 
-Writes Markdown and CSV to results/tables/ and prints the Markdown:
+Writes Markdown and CSV to results/tables/final/ and prints the Markdown:
 
 1. overall.{md,csv}       every metric for every model; DeepDEP rows are the
                           mean over training seeds, AP also shows the seed SD
@@ -17,7 +17,7 @@ Writes Markdown and CSV to results/tables/ and prints the Markdown:
 and one figure, results/figures/ap_by_normlrt_quartile.png: mean per-line AP
 across training-NormLRT quartiles of the selective targets for Elastic Net, the
 published and improved (wide-and-deep) DeepDEP and the two mean baselines,
-labelled for a general biology audience (table view: ap_by_selectivity.csv).
+labelled for a general biology audience (table view: results/tables/selectivity/ap_by_selectivity.csv).
 
 Usage:
     pixi run results-table
@@ -256,7 +256,13 @@ def quartile_figure(groups: dict, wide_groups: dict | None, path: Path, table: P
                    transform=right.transAxes, ha="center", va="top", fontsize=8.5, color=TEXT_SECONDARY)
     right.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:+.3f}" if v else "0"))
 
-    fig.text(0.01, -0.165,
+    first, last = (sources["locked"][q]["models"] for q in (quartiles[0], quartiles[-1]))
+    share = [m["B0"]["metrics"]["mean_per_line_ap"] / m["B1"]["metrics"]["mean_per_line_ap"] for m in (first, last)]
+    fig.text(0.01, -0.2,
+             "Why the lead grows: ranking the most selective genes depends more on telling cell lines apart. The "
+             f"average over all cell lines reaches {share[0]:.0%} of Elastic Net's score in {quartiles[0]} but "
+             f"{share[1]:.0%} in {quartiles[-1]},\nso per-line differences between models matter more there; "
+             "Elastic Net's per-gene edge over the improved DeepDEP is similar in every group.\n"
              "For each of 192 held-out cancer cell lines, each model ranks the selective genes by predicted dependency. "
              "Average precision is high when the genes the line truly depends on\n"
              "(DepMap probability > 0.5) come first; each point averages it over all 192 lines. Selective = dependency "
@@ -266,7 +272,7 @@ def quartile_figure(groups: dict, wide_groups: dict | None, path: Path, table: P
              "DeepDEP values are averages over 5 training runs; the improved DeepDEP's two lines overlap almost exactly. "
              "Right: bars are 95% bootstrap intervals over cell lines; the emphasis was 2× weight\n"
              "on selective genes for the published model and 10× (chosen on validation) for the improved one. "
-             "Tables: results/tables/ap_by_selectivity.csv.",
+             "Table: results/tables/selectivity/ap_by_selectivity.csv.",
              color=TEXT_SECONDARY, fontsize=7.5, linespacing=1.45)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)
@@ -281,7 +287,7 @@ def main() -> None:
     parser.add_argument("--metrics", type=Path, default=RESULTS / "metrics.json")
     parser.add_argument("--wide-deep", type=Path, default=RESULTS / "wide_deep_evaluation" / "metrics.json",
                         help="post hoc wide-and-deep test metrics, added as Tables 4-5 if present")
-    parser.add_argument("--out-dir", type=Path, default=RESULTS / "tables")
+    parser.add_argument("--out-dir", type=Path, default=RESULTS / "tables" / "final")
     parser.add_argument("--figure", type=Path, default=RESULTS / "figures" / "ap_by_normlrt_quartile.png")
     args = parser.parse_args()
     if not args.metrics.is_file():
@@ -328,8 +334,8 @@ def main() -> None:
         sections.append(("Table 4. Post hoc: wide-and-deep Exp-DeepDEP on the test split",
                          markdown_table(shown, "Model"),
                          f"Post hoc, reported alongside Tables 1–3: designed after the locked evaluation was opened "
-                         f"(docs/deepdep_paper_issues.md §8). Lock committed in {w['evaluation_commit'][:7]} before "
-                         f"the test split was scored; selective weight {w['chosen_weight']}× chosen on validation. "
+                         f"(docs/deepdep_paper_issues.md §8). Lock committed before the test split "
+                         f"was scored; selective weight {w['chosen_weight']}× chosen on validation. "
                          f"W rows are means over seeds {w['seeds'][0]}–{w['seeds'][-1]}; the other rows are the "
                          "locked predictions, rescored with the same bootstrap."))
         shown, raw = comparison_table(wide, "W1", POST_HOC_MODELS)
@@ -345,7 +351,7 @@ def main() -> None:
     for name, (title, table, note) in zip(names, sections):
         (args.out_dir / f"{name}.md").write_text(f"## {title}\n\n{table}\n\n{note}\n")
     (args.out_dir / "results_tables.md").write_text(text)
-    quartile_figure(m["groups"], None if w is None else w["groups"], args.figure, args.out_dir / "ap_by_selectivity.csv")
+    quartile_figure(m["groups"], None if w is None else w["groups"], args.figure, RESULTS / "tables" / "selectivity" / "ap_by_selectivity.csv")
     print(text)
     print(f"Wrote Markdown and CSV tables to {args.out_dir} and the figure to {args.figure}")
 

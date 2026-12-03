@@ -9,9 +9,7 @@
        pixi exec --spec h5py --spec numpy --spec pandas \\
            python scripts/diagnose_deepdep_collapse.py --authors-model-only
 
-A unit is "active" if it is nonzero for at least one input sample. The
-first-epoch traces of the exploratory embedding models (§3 of that document)
-used code removed in the cleanup; they are reproducible at commit 2175eae.
+A unit is "active" if it is nonzero for at least one input sample.
 
     pixi run --locked -e training python scripts/diagnose_deepdep_collapse.py
 """

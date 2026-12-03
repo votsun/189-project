@@ -13,7 +13,7 @@ H6  Does training on the ranking itself help? Per-line AP ranks genes within a
     lines; the ridge baseline is fit on the same 80%, and both are then scored
     once on validation. With λ = 0 the model stays at the ridge solution.
 
-Writes results/tables/selectivity_followup.md and h5/h6 CSVs. The test split
+Writes results/tables/selectivity/selectivity_followup.md and h5/h6 CSVs. The test split
 is not used.
 
     pixi run --locked -e training selectivity-followup
@@ -32,7 +32,7 @@ from depsel.evaluation import _average_precision
 from selectivity_hypotheses import MIN_POSITIVES, quartiles, row_space
 from style import RESULTS, markdown_table
 
-OUT = RESULTS / "tables"
+OUT = RESULTS / "tables" / "selectivity"
 COUNT_BANDS = [0, 10, 25, 50, 100, np.inf]
 LAMBDAS = (0.0, 0.1, 0.3, 1.0, 3.0)  # 0 = ridge objective alone, an optimizer-only control
 LEARNING_RATES = (1e-5, 1e-4)
